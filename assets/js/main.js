@@ -530,6 +530,7 @@ const parseArchiveDescriptor = text => {
   const nameValue =
     archive.match(/^\s*name\s*=\s*(\[[\s\S]*?\]|"[^"]*")\s*$/m)?.[1] ?? "";
   const names = (nameValue.match(/"([^"]*)"/g) || []).map(q => q.slice(1, -1));
+  const english = nameValue.match(/\ben\s*=\s*"([^"]*)"/)?.[1] ?? null;
   const replay = {};
   for (const mode of ["rewritten", "no_toolbar", "raw"]) {
     const match = replaySection.match(
@@ -537,7 +538,27 @@ const parseArchiveDescriptor = text => {
     );
     if (match) replay[mode] = match[1];
   }
-  return { id, names, replay };
+  return { id, names, english, replay };
+};
+
+const archiveTitles = new Map();
+
+const shortArchive = id => id.toUpperCase();
+
+const titleArchive = (id, descriptor) => {
+  const short = shortArchive(id);
+  const native = descriptor?.names[0];
+  if (!native) return { name: short, label: short };
+  const name = descriptor.english || native;
+  const extra =
+    descriptor.english && descriptor.english !== native ? native : short;
+  return { name, label: `${name} (${extra})` };
+};
+
+const archiveLabel = name => {
+  for (const title of archiveTitles.values())
+    if (title.name === name) return title.label;
+  return name;
 };
 
 const registryIds = () => {
@@ -554,15 +575,40 @@ const registryIds = () => {
   return registryIdsPromise;
 };
 
+const DESCRIPTOR_TTL = 7 * 86400000;
+
+const storedDescriptor = id => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(`strata:wat:${id}`));
+    if (saved && Date.now() - saved.at < DESCRIPTOR_TTL) return saved.text;
+  } catch {}
+  return null;
+};
+
+const storeDescriptor = (id, text) => {
+  try {
+    localStorage.setItem(
+      `strata:wat:${id}`,
+      JSON.stringify({ at: Date.now(), text })
+    );
+  } catch {}
+  return text;
+};
+
 const fetchDescriptor = id => {
   if (!descriptorCache.has(id)) {
+    const saved = storedDescriptor(id);
     descriptorCache.set(
       id,
-      fetch(`${REGISTRY_BASE}/${id}/web-archive.txt`)
-        .then(res => {
-          if (!res.ok) throw new Error(res.status);
-          return res.text();
-        })
+      (saved !== null
+        ? Promise.resolve(saved)
+        : fetch(`${REGISTRY_BASE}/${id}/web-archive.txt`)
+            .then(res => {
+              if (!res.ok) throw new Error(res.status);
+              return res.text();
+            })
+            .then(text => storeDescriptor(id, text))
+      )
         .then(parseArchiveDescriptor)
         .catch(err => {
           console.warn(
@@ -639,15 +685,17 @@ const mementoURL = (resolved, ts, url, mode = "no_toolbar") => {
 const plutoIngest = hyparquet => {
   const ALIVE_STATES = new Set(["S0", "S1", "S2"]);
   const TABLE_PATTERNS = {
-    urls: /(^|\/)urls\/[^/]+\.parquet$/i,
-    captures: /(^|\/)captures\/[^/]+\.parquet$/i,
-    events: /(^|\/)events\/[^/]+\.parquet$/i,
+    urls: /(^|\/)urls(\/[^/]+)?\.parquet$/i,
+    captures: /(^|\/)captures(\/[^/]+)?\.parquet$/i,
+    events: /(^|\/)events(\/[^/]+)?\.parquet$/i,
   };
+  const LARGE_RUN = 1500000;
   const SUMMARY_PATTERN = /(^|\/)summary\.parquet$/i;
 
   const COLUMNS = {
     summary: [
       "url_id",
+      "url_type",
       "original_url",
       "current_state",
       "first_appearance",
@@ -657,7 +705,14 @@ const plutoIngest = hyparquet => {
       "last_archive",
     ],
     urls: ["url_id", "original_url", "canonical_url"],
-    captures: ["url_id", "archive", "capture_time", "memento_url"],
+    captures: [
+      "url_id",
+      "archive",
+      "capture_time",
+      "memento_url",
+      "digest",
+      "content_length",
+    ],
     events: ["url_id", "event_type", "event_end"],
   };
 
@@ -697,9 +752,19 @@ const plutoIngest = hyparquet => {
     return year * 12 + month;
   };
 
+  const metadataCache = new WeakMap();
+
   const openParquet = async (file, wanted) => {
-    const buffer = await file.arrayBuffer();
-    const metadata = hyparquet.parquetMetadata(buffer);
+    const buffer = {
+      byteLength: file.size,
+      slice: (start, end) => file.slice(start, end).arrayBuffer(),
+    };
+    if (!metadataCache.has(file))
+      metadataCache.set(
+        file,
+        hyparquet.parquetMetadataAsync(buffer, { initialFetchSize: 16384 })
+      );
+    const metadata = await metadataCache.get(file);
     const present = new Set(metadata.schema.map(element => element.name));
     const columns = wanted.filter(name => present.has(name));
     return { buffer, metadata, columns };
@@ -723,6 +788,224 @@ const plutoIngest = hyparquet => {
       },
     });
     return { length, data };
+  };
+
+  const rowCount = async file =>
+    Number((await openParquet(file, [])).metadata.num_rows);
+
+  const decoder = new TextDecoder();
+  const RAW = { ...PARSERS, stringFromBytes: bytes => bytes };
+  const text = value =>
+    value instanceof Uint8Array ? decoder.decode(value) : value;
+
+  const hashBytes = bytes => {
+    let h = 2166136261;
+    for (let i = 0; i < bytes.length; i++)
+      h = Math.imul(h ^ bytes[i], 16777619);
+    return h >>> 0;
+  };
+
+  const readFiltered = async (file, wanted, keys, test, onGroup, rawKeys) => {
+    const { buffer, metadata, columns } = await openParquet(file, wanted);
+    const data = Object.fromEntries(wanted.map(name => [name, []]));
+    const rest = columns.filter(name => !keys.includes(name));
+    const read = async (names, rowStart, rowEnd, raw) => {
+      const out = Object.fromEntries(
+        names.map(name => [name, new Array(rowEnd - rowStart).fill(null)])
+      );
+      const present = names.filter(name => columns.includes(name));
+      if (present.length)
+        await hyparquet.parquetRead({
+          file: buffer,
+          metadata,
+          columns: present,
+          rowStart,
+          rowEnd,
+          parsers: raw ? RAW : PARSERS,
+          onChunk: ({ columnName, columnData, rowStart: first }) => {
+            const target = out[columnName];
+            for (let i = 0; i < columnData.length; i++) {
+              const r = first + i - rowStart;
+              if (r >= 0 && r < target.length) target[r] = columnData[i];
+            }
+          },
+        });
+      return out;
+    };
+    let start = 0;
+    for (const [g, group] of metadata.row_groups.entries()) {
+      const end = start + Number(group.num_rows);
+      onGroup?.(g / metadata.row_groups.length);
+      const head = await read(keys, start, end, rawKeys);
+      const kept = [];
+      for (let i = 0; i < end - start; i++) if (test(head, i)) kept.push(i);
+      if (kept.length) {
+        const tail = await read(rest, start, end, true);
+        for (const name of wanted) {
+          const source = keys.includes(name) ? head[name] : tail[name];
+          for (const i of kept) data[name].push(text(source?.[i] ?? null));
+        }
+      }
+      start = end;
+    }
+    return { length: data[wanted[0]].length, data };
+  };
+
+  const encoder = new TextEncoder();
+  const ROOT = encoder.encode("root");
+
+  const hostSpan = bytes => {
+    const n = bytes.length;
+    let start = 0;
+    for (let i = 0; i + 2 < n && i < 16; i++)
+      if (bytes[i] === 58 && bytes[i + 1] === 47 && bytes[i + 2] === 47) {
+        start = i + 3;
+        break;
+      }
+    let end = start;
+    while (
+      end < n &&
+      bytes[end] !== 47 &&
+      bytes[end] !== 63 &&
+      bytes[end] !== 35
+    )
+      end++;
+    let from = start;
+    for (let i = start; i < end; i++) if (bytes[i] === 64) from = i + 1;
+    let to = end;
+    for (let i = end - 1; i >= from; i--) {
+      if (bytes[i] === 58) {
+        to = i;
+        break;
+      }
+      if (bytes[i] < 48 || bytes[i] > 57) break;
+    }
+    return { from, to, end, n };
+  };
+
+  const lower = c => (c >= 65 && c <= 90 ? c + 32 : c);
+
+  const hostHash = bytes => {
+    const { from, to } = hostSpan(bytes);
+    let h = 2166136261;
+    for (let i = from; i < to; i++)
+      h = Math.imul(h ^ lower(bytes[i]), 16777619);
+    return h >>> 0;
+  };
+
+  const sameHost = (bytes, target) => {
+    const { from, to } = hostSpan(bytes);
+    if (to - from !== target.length) return false;
+    for (let i = 0; i < target.length; i++)
+      if (lower(bytes[from + i]) !== target[i]) return false;
+    return true;
+  };
+
+  const asBytes = value =>
+    value instanceof Uint8Array ? value : encoder.encode(value || "");
+
+  const isRootType = value => {
+    if (!(value instanceof Uint8Array)) return value === "root";
+    return value.length === 4 && value.every((c, i) => c === ROOT[i]);
+  };
+
+  const isRootPath = bytes => {
+    const { end, n } = hostSpan(bytes);
+    return end === n || (bytes[end] === 47 && end + 1 === n);
+  };
+
+  let largeRun = null;
+
+  const readSubset = async (run, keys, test, label, emit) => {
+    const step = (from, to) => progress =>
+      emit({
+        type: "progress",
+        label,
+        progress: from + (to - from) * progress,
+      });
+    const summary = await readFiltered(
+      run.summaryFile,
+      COLUMNS.summary,
+      keys,
+      test,
+      step(0, 0.4),
+      true
+    );
+    const ids = new Set(summary.data.url_id);
+    const hashes = new Set([...ids].map(id => hashBytes(asBytes(id))));
+    const keep = (data, i) => {
+      const bytes = data.url_id[i];
+      if (!(bytes instanceof Uint8Array)) return ids.has(bytes);
+      return hashes.has(hashBytes(bytes)) && ids.has(decoder.decode(bytes));
+    };
+    const captureTables = [];
+    for (const file of await run.captures)
+      captureTables.push(
+        await readFiltered(
+          file,
+          COLUMNS.captures,
+          ["url_id"],
+          keep,
+          step(0.4, 0.95),
+          true
+        )
+      );
+    const urlTables = [
+      { length: summary.length, data: { ...summary.data, canonical_url: [] } },
+    ];
+    emit({ type: "progress", label: "Loading", progress: 0.97 });
+    const payload = capturesPayload(
+      urlTables,
+      captureTables,
+      statesFromSummary(summary)
+    );
+    const result = payload.rows ? payload : summaryPayload(summary);
+    result.large = true;
+    return { summary, result };
+  };
+
+  const readLargeRun = async (summaryFile, files, emit) => {
+    largeRun = { summaryFile, ...files };
+    const typed = (await openParquet(summaryFile, ["url_type"])).columns.length;
+    const counts = new Map();
+    const { summary, result } = await readSubset(
+      largeRun,
+      typed ? ["url_type", "original_url"] : ["original_url"],
+      (data, i) => {
+        const url = data.original_url[i];
+        if (!url) return false;
+        const bytes = asBytes(url);
+        const h = hostHash(bytes);
+        counts.set(h, (counts.get(h) || 0) + 1);
+        return typed ? isRootType(data.url_type[i]) : isRootPath(bytes);
+      },
+      "Reading URLs",
+      emit
+    );
+    const hostCounts = [];
+    for (const url of summary.data.original_url) {
+      const bytes = asBytes(url);
+      const { from, to } = hostSpan(bytes);
+      const name = decoder.decode(bytes.subarray(from, to)).toLowerCase();
+      hostCounts.push([name, counts.get(hostHash(bytes)) || 0]);
+    }
+    emit({ type: "hostCounts", payload: { counts: hostCounts } });
+    return result;
+  };
+
+  const query = async (request, emit) => {
+    if (request.op !== "host" || !largeRun) return;
+    const target = encoder.encode(request.host.toLowerCase());
+    const { result } = await readSubset(
+      largeRun,
+      ["original_url"],
+      (data, i) =>
+        data.original_url[i] && sameHost(data.original_url[i], target),
+      `Reading ${request.host}`,
+      emit
+    );
+    result.isolated = request.host;
+    emit({ type: "isolated", payload: result }, transferables(result));
   };
 
   const readAllColumns = async (files, wanted) => {
@@ -847,6 +1130,8 @@ const plutoIngest = hyparquet => {
     for (const { length } of captureTables) total += length;
     const captureRow = new Int32Array(total);
     const captureTime = new Float64Array(total);
+    const captureKey = new Int32Array(total).fill(-1);
+    const contents = indexer();
     const overrideAt = [];
     const overrideUrl = [];
 
@@ -859,6 +1144,7 @@ const plutoIngest = hyparquet => {
     for (const { length, data } of captureTables) {
       const { url_id: ids, archive: archiveIds } = data;
       const { capture_time: times, memento_url: mementoUrls } = data;
+      const { digest: digests, content_length: lengths } = data;
       for (let i = 0; i < length; i++, k++) {
         const id = ids[i];
         const archive = archiveIds[i] || "";
@@ -893,6 +1179,11 @@ const plutoIngest = hyparquet => {
         }
         captureRow[k] = r;
         captureTime[k] = ms;
+        const digest = digests?.[i];
+        const length = lengths?.[i];
+        if (digest) captureKey[k] = contents.of(digest);
+        else if (Number(length) > 0)
+          captureKey[k] = contents.of(`length:${length}`);
         rowMementos[r]++;
         const url = mementoUrls[i];
         if (url && url !== originals[u]) {
@@ -907,6 +1198,7 @@ const plutoIngest = hyparquet => {
     for (let r = 0; r < rowCount; r++) start[r + 1] = start[r] + rowMementos[r];
     const fill = start.slice(0, rowCount);
     const times = new Float64Array(start[rowCount]);
+    const keys = new Int32Array(start[rowCount]);
     const override = new Map();
     let o = 0;
     for (let c = 0; c < total; c++) {
@@ -914,6 +1206,7 @@ const plutoIngest = hyparquet => {
       if (r < 0) continue;
       const pos = fill[r]++;
       times[pos] = captureTime[c];
+      keys[pos] = captureKey[c];
       if (o < overrideAt.length && overrideAt[o] === c)
         override.set(pos, overrideUrl[o++]);
     }
@@ -928,22 +1221,37 @@ const plutoIngest = hyparquet => {
           break;
         }
       if (sorted) continue;
-      let overridden = false;
-      if (override.size)
-        for (let i = s; i < e && !overridden; i++) overridden = override.has(i);
-      if (!overridden) {
-        times.subarray(s, e).sort();
-        continue;
-      }
       const order = [];
       for (let i = s; i < e; i++) order.push(i);
       order.sort((a, b) => times[a] - times[b] || a - b);
       const t = order.map(i => times[i]);
+      const q = order.map(i => keys[i]);
       const u = order.map(i => override.get(i));
       for (let i = s; i < e; i++) {
         times[i] = t[i - s];
+        keys[i] = q[i - s];
         if (u[i - s] === undefined) override.delete(i);
         else override.set(i, u[i - s]);
+      }
+    }
+
+    const changed = new Uint8Array(times.length).fill(1);
+    const rowsOfUrl = new Map();
+    for (let r = 0; r < rowCount; r++) {
+      const list = rowsOfUrl.get(rowUrl[r]);
+      if (list) list.push(r);
+      else rowsOfUrl.set(rowUrl[r], [r]);
+    }
+    for (const rows of rowsOfUrl.values()) {
+      const positions = [];
+      for (const r of rows)
+        for (let i = start[r]; i < start[r + 1]; i++) positions.push(i);
+      if (rows.length > 1) positions.sort((a, b) => times[a] - times[b]);
+      let previous = -1;
+      for (const i of positions) {
+        const key = keys[i];
+        if (key >= 0 && key === previous) changed[i] = 0;
+        if (key >= 0) previous = key;
       }
     }
 
@@ -965,6 +1273,7 @@ const plutoIngest = hyparquet => {
       archives: archives.values,
       hasMementos: true,
       times,
+      changed,
       collectedMs: states.checkedMs ?? null,
     };
     kept.forEach((r, i) => {
@@ -1004,6 +1313,12 @@ const plutoIngest = hyparquet => {
       emit({ type, payload }, payload ? transferables(payload) : []);
 
     if (request.kind === "file") {
+      const total = await rowCount(request.file);
+      if (total > LARGE_RUN)
+        return send(
+          "full",
+          await readLargeRun(request.file, { captures: [] }, emit)
+        );
       const summary = await readColumns(request.file, COLUMNS.summary);
       if (!summary.length || summary.data.current_state.every(v => v == null))
         throw new Error(
@@ -1018,11 +1333,85 @@ const plutoIngest = hyparquet => {
     const entries = remote
       ? request.paths.map(path => ({ path, file: null }))
       : request.entries;
+    const download = { total: 0, loaded: 0, sent: 0, sizes: new Map() };
+    const report = () => {
+      if (!download.total) return;
+      const now = Date.now();
+      if (now - download.sent < 80 && download.loaded < download.total) return;
+      download.sent = now;
+      emit({
+        type: "progress",
+        label: "Loading",
+        progress: 0.9 * Math.min(1, download.loaded / download.total),
+      });
+    };
+    const measure = async list => {
+      if (request.sizes) {
+        for (const entry of list)
+          download.sizes.set(entry.path, request.sizes[entry.path] || 0);
+        download.total = list.reduce(
+          (sum, entry) => sum + (request.sizes[entry.path] || 0),
+          0
+        );
+        return;
+      }
+      const sizes = await Promise.all(
+        list.map(entry =>
+          fetch(request.base + entry.path, { method: "HEAD" })
+            .then(res => Number(res.headers.get("content-length")) || 0)
+            .catch(() => 0)
+        )
+      );
+      if (sizes.some(size => !size)) return;
+      list.forEach((entry, i) => download.sizes.set(entry.path, sizes[i]));
+      download.total = sizes.reduce((sum, size) => sum + size, 0);
+    };
     const load = async entry => {
       if (entry.file) return entry.file;
       const res = await fetch(request.base + entry.path);
       if (!res.ok) throw new Error(`${entry.path} responded ${res.status}`);
-      return res.blob();
+      if (!res.body || !download.sizes.has(entry.path)) {
+        const blob = await res.blob();
+        download.loaded += download.sizes.get(entry.path) || 0;
+        report();
+        return blob;
+      }
+      const reader = res.body.getReader();
+      const parts = [];
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        download.loaded += value.length;
+        report();
+      }
+      return new Blob(parts);
+    };
+    const rangedFile = entry => {
+      const url = request.base + entry.path;
+      let whole = null;
+      const read = async (start, end) => {
+        if (whole) return (await whole).slice(start, end);
+        const res = await fetch(url, {
+          headers: { Range: `bytes=${start}-${end - 1}` },
+        });
+        if (!res.ok) throw new Error(`${entry.path} responded ${res.status}`);
+        if (res.status === 200) {
+          whole ||= res.arrayBuffer();
+          const all = await whole;
+          download.loaded += all.byteLength;
+          report();
+          return all.slice(start, end);
+        }
+        const part = await res.arrayBuffer();
+        download.loaded += part.byteLength;
+        report();
+        return part;
+      };
+      return {
+        size: download.sizes.get(entry.path),
+        slice: (start, end) => ({ arrayBuffer: () => read(start, end) }),
+      };
     };
     const loadAll = list => {
       const files = Promise.all(list.map(load));
@@ -1033,51 +1422,98 @@ const plutoIngest = hyparquet => {
     const { tables, summary: summaryEntry } = classify(entries);
     if (!tables.captures.length && !summaryEntry) return send("none");
 
-    emit({
-      type: "progress",
-      label: remote ? "Downloading" : "Reading summary",
-    });
-    const summaryFile = summaryEntry ? await load(summaryEntry) : null;
-    const pending = tables.captures.length
-      ? {
-          urls: loadAll(tables.urls),
-          captures: loadAll(tables.captures),
-          events: loadAll(tables.events),
-        }
-      : null;
+    emit({ type: "progress", label: "Loading" });
+    if (remote)
+      await measure([
+        ...(summaryEntry ? [summaryEntry] : []),
+        ...tables.captures,
+      ]);
+    const ranged =
+      remote && request.ranges && summaryEntry && download.sizes.size > 0;
+    const summaryFile = !summaryEntry
+      ? null
+      : ranged
+        ? rangedFile(summaryEntry)
+        : await load(summaryEntry);
+    if (ranged) {
+      const { metadata, columns } = await openParquet(
+        summaryFile,
+        COLUMNS.summary
+      );
+      let needed = 0;
+      for (const group of metadata.row_groups)
+        for (const chunk of group.columns)
+          if (columns.includes(chunk.meta_data.path_in_schema[0]))
+            needed += Number(chunk.meta_data.total_compressed_size);
+      download.total +=
+        needed + download.loaded - download.sizes.get(summaryEntry.path);
+    }
+    if (summaryFile && (await rowCount(summaryFile)) <= LARGE_RUN) {
+      const { data } = await readColumns(summaryFile, [
+        "first_archive",
+        "last_archive",
+      ]);
+      emit({
+        type: "archives",
+        ids: [...new Set([...data.first_archive, ...data.last_archive])].filter(
+          Boolean
+        ),
+      });
+    }
+    let capturesLoad = null;
+    const startCaptures = () => (capturesLoad ||= loadAll(tables.captures));
+    if (!ranged) startCaptures();
+    const total = summaryFile ? await rowCount(summaryFile) : 0;
+    if (total > LARGE_RUN)
+      return send(
+        "full",
+        await readLargeRun(summaryFile, { captures: startCaptures() }, emit)
+      );
     const summary = summaryFile
       ? await readColumns(summaryFile, COLUMNS.summary)
       : null;
-    if (!pending) return send("full", summaryPayload(summary));
+    if (!tables.captures.length) return send("full", summaryPayload(summary));
     if (summary?.length) send("summary", summaryPayload(summary));
 
-    emit({ type: "progress", label: "Reading captures" });
-    const [urlTables, captureTables] = await Promise.all([
-      pending.urls.then(files => readAllColumns(files, COLUMNS.urls)),
-      pending.captures.then(files => readAllColumns(files, COLUMNS.captures)),
-    ]);
+    const useSummary = Boolean(summary?.length);
+    const pending = {
+      urls: useSummary ? Promise.resolve([]) : loadAll(tables.urls),
+      captures: startCaptures(),
+    };
+    const captureTables = await pending.captures.then(files =>
+      readAllColumns(files, COLUMNS.captures)
+    );
+    emit({ type: "progress", label: "Loading", progress: 0.95 });
+    const urlTables = useSummary
+      ? [
+          {
+            length: summary.length,
+            data: { ...summary.data, canonical_url: [] },
+          },
+        ]
+      : await pending.urls.then(files => readAllColumns(files, COLUMNS.urls));
     let states = summary ? statesFromSummary(summary) : new Map();
     if (!states.size && tables.events.length)
       states = statesFromEvents(
-        await readAllColumns(await pending.events, COLUMNS.events)
+        await readAllColumns(await loadAll(tables.events), COLUMNS.events)
       );
 
-    emit({ type: "progress", label: "Arranging captures" });
+    emit({ type: "progress", label: "Loading", progress: 0.97 });
     const payload = capturesPayload(urlTables, captureTables, states);
     if (payload.rows) return send("full", payload);
     return send("full", summary ? summaryPayload(summary) : null);
   };
 
-  return { ingest };
+  return { ingest, query };
 };
 
 /* ------------------- Pluto ingest ------------------- */
 
 const Pluto = (() => {
   const PLUTO_PATTERNS = [
-    /(^|\/)urls\/[^/]+\.parquet$/i,
-    /(^|\/)captures\/[^/]+\.parquet$/i,
-    /(^|\/)events\/[^/]+\.parquet$/i,
+    /(^|\/)urls(\/[^/]+)?\.parquet$/i,
+    /(^|\/)captures(\/[^/]+)?\.parquet$/i,
+    /(^|\/)events(\/[^/]+)?\.parquet$/i,
     /(^|\/)summary\.parquet$/i,
   ];
   const REGISTRY_PATTERN = /(^|\/)registry\/([^/]+)\/web-archive\.txt$/i;
@@ -1099,23 +1535,31 @@ const Pluto = (() => {
   };
 
   const archiveNames = async (ids, registry) => {
-    const names = new Map();
     await Promise.all(
       [...new Set(ids)].filter(Boolean).map(async id => {
         const key = bareId(id);
+        const known = archiveTitles.get(key);
+        if (known && known.label !== shortArchive(key)) return;
         const localFile = registry.get(key);
-        let name = null;
+        let descriptor = null;
         if (localFile) {
           try {
-            name = parseArchiveDescriptor(await localFile.text()).names[0];
+            descriptor = parseArchiveDescriptor(await localFile.text());
           } catch {}
         }
-        name ||= (await fetchDescriptor(key))?.names[0];
-        names.set(id, name || key.toUpperCase());
+        if (!descriptor?.names.length) descriptor = await fetchDescriptor(key);
+        archiveTitles.set(key, titleArchive(key, descriptor));
       })
     );
-    return names;
   };
+
+  const knownNames = ids =>
+    new Map(
+      ids.map(id => [
+        id,
+        archiveTitles.get(bareId(id))?.name || shortArchive(bareId(id)),
+      ])
+    );
 
   const hostsFromPayload = (payload, names) => {
     const { rows, urls, urlIds, url, archive, first, last, captures, live } =
@@ -1164,10 +1608,10 @@ const Pluto = (() => {
   let inline = null;
 
   const workerSource = () => `const hyparquet = (${hyparquetLibrary})();
-const { ingest } = (${plutoIngest})(hyparquet);
+const { ingest, query } = (${plutoIngest})(hyparquet);
 self.onmessage = async event => {
   try {
-    await ingest(event.data, (message, transfer) =>
+    await (event.data.op ? query : ingest)(event.data, (message, transfer) =>
       self.postMessage(message, transfer)
     );
   } catch (err) {
@@ -1182,9 +1626,17 @@ self.onmessage = async event => {
     return new Worker(workerURL);
   };
 
+  let inlineHandle = null;
+
+  const send = request => {
+    if (worker) return worker.postMessage(request);
+    if (inline && inlineHandle) inline.query(request, inlineHandle);
+  };
+
   const run = (request, onMessage) => {
     worker?.terminate();
     worker = null;
+    inlineHandle = null;
     return new Promise((resolve, reject) => {
       const handle = message => {
         if (message.type === "error") return reject(new Error(message.message));
@@ -1195,6 +1647,7 @@ self.onmessage = async event => {
         Promise.resolve()
           .then(() => {
             inline ||= plutoIngest(hyparquetLibrary());
+            inlineHandle = handle;
             return inline.ingest(request, handle);
           })
           .catch(reject);
@@ -1207,7 +1660,8 @@ self.onmessage = async event => {
       worker = started;
       started.onmessage = event => {
         const { type } = event.data;
-        if (type === "full" || type === "none" || type === "error") {
+        const keep = type === "full" && event.data.payload?.large;
+        if (!keep && (type === "full" || type === "none" || type === "error")) {
           started.terminate();
           if (worker === started) worker = null;
         }
@@ -1228,8 +1682,10 @@ self.onmessage = async event => {
     isRegistryFile,
     registryFiles,
     archiveNames,
+    knownNames,
     hostsFromPayload,
     run,
+    send,
   };
 })();
 
@@ -1288,12 +1744,48 @@ let pendingData = null;
 let mementoStore = null;
 let mergedIndex = new Map();
 
-const setLoading = label => {
-  searchInput.placeholder = label ? `${label}…` : "Search";
+const loadStatus = document.createElement("div");
+loadStatus.id = "load-status";
+loadStatus.setAttribute("aria-live", "polite");
+document.querySelector("main").appendChild(loadStatus);
+document.body.classList.add("no-data");
+
+let loadingText = "";
+let loadingPct = -1;
+
+const setLoading = (label, progress) => {
+  if (!label) {
+    loadingText = "";
+    loadingPct = -1;
+  } else {
+    if (progress != null)
+      loadingPct = Math.max(loadingPct, Math.round(progress * 100));
+    loadingText = `Initialising…${loadingPct >= 0 ? ` ${loadingPct}%` : ""}`;
+  }
+  document.body.classList.toggle("loading", Boolean(label));
+  loadStatus.textContent = loadingText;
+  updateSearchPlaceholder();
 };
 
+const LOCKED_CONTROLS = "header .dropdown > .button, #search";
+
+for (const type of ["mousedown", "click", "keydown"])
+  document.addEventListener(
+    type,
+    e => {
+      if (!loadingText || !e.target.closest?.(LOCKED_CONTROLS)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    true
+  );
+
 const updateSearchPlaceholder = () => {
-  searchInput.placeholder = `Search (${visible.length.toLocaleString()} URLs)`;
+  searchInput.placeholder =
+    loadingText ||
+    (hosts.length
+      ? `Search (${visible.length.toLocaleString()} URLs)`
+      : "Search");
 };
 
 const ingest = async (
@@ -1308,13 +1800,43 @@ const ingest = async (
 
   const receive = async message => {
     if (id !== ingestId) return;
-    if (message.type === "progress") return setLoading(message.label);
+    if (message.type === "progress")
+      return setLoading(message.label, message.progress);
+    if (message.type === "full" || message.type === "none") setLoading(null);
     if (message.type === "none") return;
+    if (message.type === "archives") {
+      Pluto.archiveNames(message.ids, registry);
+      return;
+    }
+    if (message.type === "hostCounts") {
+      hostCounts = new Map(message.payload.counts);
+      return;
+    }
     recognised = true;
     const payload = message.payload;
     if (!payload?.rows) return;
-    const names = await Pluto.archiveNames(payload.archives, registry);
-    if (id !== ingestId) return;
+    const names = Pluto.knownNames(payload.archives);
+    Pluto.archiveNames(payload.archives, registry).then(() => {
+      if (id === ingestId) renameArchives();
+    });
+    if (message.type === "isolated") {
+      document.body.classList.remove("waiting");
+      return showIsolated(payload.isolated, {
+        list: Pluto.hostsFromPayload(payload, names),
+        store: payload.hasMementos
+          ? {
+              times: payload.times,
+              overrideAt: payload.overrideAt,
+              overrideUrl: payload.overrideUrl,
+              changed: payload.changed,
+            }
+          : null,
+        histogram: payload.months
+          ? { months: payload.months, counts: payload.monthCounts }
+          : null,
+        collectedMs: payload.collectedMs ?? null,
+      });
+    }
     const data = {
       list: Pluto.hostsFromPayload(payload, names),
       store: payload.hasMementos
@@ -1322,6 +1844,7 @@ const ingest = async (
             times: payload.times,
             overrideAt: payload.overrideAt,
             overrideUrl: payload.overrideUrl,
+            changed: payload.changed,
           }
         : null,
       histogram: payload.months
@@ -1329,6 +1852,10 @@ const ingest = async (
         : null,
       collectedMs: payload.collectedMs ?? null,
     };
+    largeBase = payload.large ? data : null;
+    isolatedHost = null;
+    if (!payload.large) hostCounts = null;
+    updateIsolationBar();
     if (shown) return replaceData(data);
     shown = true;
     if (upload) {
@@ -1348,7 +1875,8 @@ const ingest = async (
   });
   await chain;
   if (id !== ingestId) return;
-  if (!shown) updateSearchPlaceholder();
+  setLoading(null);
+  updateSearchPlaceholder();
   if (upload && !recognised)
     alert(
       "That doesn't look like Pluto data — choose Pluto's results folder, or drop its summary.parquet."
@@ -1356,10 +1884,44 @@ const ingest = async (
   else if (upload && !shown) alert("No usable rows found in that folder.");
 };
 
+const probeDataFiles = async base => {
+  const names = ["summary.parquet", "captures.parquet"];
+  let ranges = false;
+  const sizes = await Promise.all(
+    names.map(name =>
+      fetch(base + name, { method: "HEAD" })
+        .then(res => {
+          if (!res.ok) return -1;
+          if (res.headers.get("accept-ranges") === "bytes") ranges = true;
+          return Number(res.headers.get("content-length")) || 0;
+        })
+        .catch(() => -1)
+    )
+  );
+  if (sizes[0] < 0) return null;
+  const found = names.filter((_, i) => sizes[i] >= 0);
+  return {
+    paths: found,
+    sizes: sizes.every(size => size > 0)
+      ? Object.fromEntries(names.map((name, i) => [name, sizes[i]]))
+      : null,
+    ranges,
+  };
+};
+
 const loadDefaultData = async () => {
   try {
-    const paths = await listDataFiles(DEFAULT_DATA_DIR);
     const base = new URL(DEFAULT_DATA_DIR, location.href).href;
+    const probed = await probeDataFiles(base);
+    if (probed)
+      return await ingest({
+        kind: "remote",
+        base,
+        paths: probed.paths,
+        sizes: probed.sizes,
+        ranges: probed.ranges,
+      });
+    const paths = await listDataFiles(DEFAULT_DATA_DIR);
     const registry = await Promise.all(
       paths.filter(Pluto.isRegistryFile).map(async path => {
         const res = await fetch(base + path);
@@ -1377,10 +1939,13 @@ const loadDefaultData = async () => {
     );
   } catch (err) {
     console.error("Could not load the default Pluto data:", err);
+    setLoading(null);
+    updateSearchPlaceholder();
   }
 };
 
 const setData = ({ list, store, histogram, collectedMs: collected }) => {
+  document.body.classList.remove("no-data");
   hosts = list;
   mementoStore = store;
   sortedCache.clear();
@@ -1459,7 +2024,7 @@ const mementosOf = host => {
   } else if (host.parts) {
     list = mementosOf(host.parts[0]);
   } else if (host.mStart >= 0 && mementoStore) {
-    const { times, overrideAt, overrideUrl } = mementoStore;
+    const { times, overrideAt, overrideUrl, changed } = mementoStore;
     let o = lowerBound(overrideAt, host.mStart);
     list = [];
     for (let k = host.mStart; k < host.mEnd; k++) {
@@ -1470,6 +2035,7 @@ const mementosOf = host => {
         url,
         archive: host.archive,
         archiveId: host.archiveId,
+        changed: !changed || changed[k] === 1,
       });
     }
   } else {
@@ -1615,6 +2181,7 @@ const loadEntries = entries => {
   }
   ingest(request, { upload: true }).catch(err => {
     console.error("Could not load upload:", err);
+    setLoading(null);
     updateSearchPlaceholder();
     alert(err.message || "Could not load that data.");
   });
@@ -1689,6 +2256,67 @@ window.addEventListener("drop", async e => {
     file,
   }));
   loadEntries(items.length ? await entriesFromDrop(items) : files);
+});
+
+/* ------------------- Large runs ------------------- */
+
+let hostCounts = null;
+let largeBase = null;
+let isolatedHost = null;
+
+const isolationBar = document.createElement("div");
+isolationBar.id = "isolation-bar";
+isolationBar.hidden = true;
+document.body.appendChild(isolationBar);
+
+const hostnameOf = host =>
+  (host.url || host.host)
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
+    .split(/[/?#]/)[0]
+    .replace(/^.*@/, "")
+    .replace(/:\d+$/, "")
+    .toLowerCase();
+
+const expandCount = host =>
+  hostCounts && !isolatedHost && host.scope !== "deep"
+    ? hostCounts.get(hostnameOf(host)) || 0
+    : 0;
+
+const updateIsolationBar = () => {
+  isolationBar.hidden = !isolatedHost;
+  if (!isolatedHost) return;
+  isolationBar.innerHTML = `<span>${esc(isolatedHost)} · ${hosts.length.toLocaleString()} URLs</span><button class="link" type="button">← All hosts</button>`;
+};
+
+const showData = data => {
+  pendingData = null;
+  searchInput.value = "";
+  placard.style.display = "none";
+  setData(data);
+  fitInitialScale();
+  layout();
+  requestAnimationFrame(() =>
+    viewport.scrollTo({ left: 0, top: 0, behavior: "instant" })
+  );
+};
+
+const isolateHost = host => {
+  if (!largeBase) return;
+  document.body.classList.add("waiting");
+  Pluto.send({ op: "host", host });
+};
+
+const showIsolated = (host, data) => {
+  isolatedHost = host;
+  showData(data);
+  updateIsolationBar();
+};
+
+isolationBar.addEventListener("click", e => {
+  if (!e.target.closest("button") || !largeBase) return;
+  isolatedHost = null;
+  showData(largeBase);
+  updateIsolationBar();
 });
 
 /* ------------------- Filter and sort ------------------- */
@@ -2431,31 +3059,57 @@ const drawHostRow = row => {
     let lastX = -Infinity;
     for (const memento of mementosOf(host)) {
       const x = dateToX(memento.ms);
-      if (x - lastX < DOT_MIN_GAP) continue;
+      const change = memento.changed !== false;
+      if (x - lastX < DOT_MIN_GAP) {
+        const last = row.dots.at(-1);
+        if (change && last && !last.change)
+          row.dots[row.dots.length - 1] = { x, y, memento, change };
+        continue;
+      }
       lastX = x;
-      row.dots.push({ x, y, memento });
+      row.dots.push({ x, y, memento, change });
     }
-    if (hasTail) row.dots.push({ x: tailX, y, live: true });
-    fillDots(row.dots, DOT_RADIUS + 1, `rgb(${SEAWEED})`);
-    fillDots(row.dots, DOT_RADIUS, ink(1));
+    if (hasTail) row.dots.push({ x: tailX, y, live: true, change: true });
+    const same = row.dots.filter(dot => !dot.change);
+    const changes = row.dots.filter(dot => dot.change);
+    fillDots(same, DOT_RADIUS - 1.5, ink(0.4));
+    fillDots(changes, DOT_RADIUS + 1, `rgb(${SEAWEED})`);
+    fillDots(changes, DOT_RADIUS, ink(1));
   }
 
+  row.expand = null;
   if (rowH < LABEL_MIN_ROW_H) return;
   const labelX = tailX + 15;
   plotCtx.fillStyle = ink(0.8);
   plotCtx.fillText(host.host, labelX, y + 4);
+  let afterX = labelX + plotCtx.measureText(host.host).width + 10;
 
   if (host.live) {
     plotCtx.beginPath();
-    plotCtx.arc(
-      labelX + plotCtx.measureText(host.host).width + 10,
-      y,
-      2.5,
-      0,
-      TAU
-    );
+    plotCtx.arc(afterX, y, 2.5, 0, TAU);
     plotCtx.fillStyle = `rgb(${LIVE})`;
     plotCtx.fill();
+    afterX += 12;
+  }
+
+  const more = expandCount(host);
+  if (more > 1) {
+    const text = `↓ ${more.toLocaleString()} URLs`;
+    const w = plotCtx.measureText(text).width + 14;
+    const x = Math.max(
+      viewport.scrollLeft + 8,
+      Math.min(afterX - 2, viewport.scrollLeft + viewport.clientWidth - w - 8)
+    );
+    plotCtx.fillStyle = `rgb(${SEAWEED})`;
+    plotCtx.strokeStyle = ink(0.6);
+    plotCtx.lineWidth = 1;
+    plotCtx.beginPath();
+    plotCtx.roundRect(x, y - 8, w, 16, 8);
+    plotCtx.fill();
+    plotCtx.stroke();
+    plotCtx.fillStyle = ink(0.95);
+    plotCtx.fillText(text, x + 7, y + 4);
+    row.expand = { x0: x, x1: x + w, host: hostnameOf(host) };
   }
 };
 
@@ -2710,6 +3364,11 @@ viewport.addEventListener("mousemove", e => {
   if (dragging) return hideHover();
 
   const { x, y } = plotPoint(e);
+  const over = rowAt(y)?.expand;
+  viewport.classList.toggle(
+    "expandable",
+    Boolean(over && x >= over.x0 && x <= over.x1)
+  );
   const row = rowAt(y);
   const dot = dotNear(row, x);
   viewport.classList.toggle("over-dot", !!dot);
@@ -2736,6 +3395,8 @@ viewport.addEventListener("click", e => {
   if (dragMoved) return;
   const { x, y } = plotPoint(e);
   const row = rowAt(y);
+  if (row?.expand && x >= row.expand.x0 && x <= row.expand.x1)
+    return isolateHost(row.expand.host);
   const dot = dotNear(row, x);
   if (dot) openViewer(row.host, dot.live ? null : dot.memento);
 });
@@ -2962,11 +3623,59 @@ const buildArchiveFilter = () => {
     .map(
       name => `<label class="item selected">
         <input type="checkbox" value="${esc(name)}" checked>
-        <span>${esc(name)}</span>
+        <span class="marquee"><span>${esc(archiveLabel(name))}</span></span>
       </label>`
     )
     .join("");
   setAllArchives(true);
+};
+
+archivesList.addEventListener("mouseover", e => {
+  const box = e.target.closest(".marquee");
+  if (!box || box.dataset.bound) return;
+  box.dataset.bound = "1";
+  const text = box.firstElementChild;
+  const start = () => {
+    const shift = text.scrollWidth - box.clientWidth;
+    if (shift <= 0) return;
+    text.style.setProperty("--shift", `${-shift}px`);
+    text.style.setProperty("--duration", `${Math.max(2, shift / 30)}s`);
+    box.classList.add("scrolling");
+  };
+  box.closest(".item").addEventListener("mouseenter", start);
+  box
+    .closest(".item")
+    .addEventListener("mouseleave", () => box.classList.remove("scrolling"));
+  start();
+});
+
+const renameArchives = () => {
+  const lists = [hosts, largeBase?.list ?? []];
+  const renamed = new Map();
+  for (const list of lists)
+    for (const host of list) {
+      const name = archiveTitles.get(host.archiveId)?.name;
+      if (!name || name === host.archive) continue;
+      renamed.set(host.archive, name);
+      host.archive = name;
+      host.mementos = null;
+    }
+  if (!renamed.size) return;
+  for (const host of mergedHosts) {
+    if (!host.parts) continue;
+    host.archive = host.parts[0].archive;
+    host.archives = [...new Set(host.parts.map(part => part.archive))];
+    host.mementos = null;
+  }
+  const kept =
+    selectedArchives.size === allArchives.length
+      ? null
+      : new Set([...selectedArchives].map(name => renamed.get(name) || name));
+  buildArchiveFilter();
+  if (kept) selectArchives([...kept]);
+  sortedCache.clear();
+  chartCache.clear();
+  refresh();
 };
 
 const setAllArchives = checked => {
