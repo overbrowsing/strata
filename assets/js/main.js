@@ -1303,6 +1303,60 @@ const plutoIngest = hyparquet => {
     return payload;
   };
 
+  const withUncaptured = (payload, summary) => {
+    if (!summary?.length) return payload;
+    const seen = new Set(payload.urlIds);
+    const { data } = summary;
+    const extra = [];
+    for (let i = 0; i < summary.length; i++)
+      if (
+        !seen.has(data.url_id[i]) &&
+        toMs(data.first_appearance[i]) !== null &&
+        toMs(data.last_appearance[i]) !== null
+      )
+        extra.push(i);
+    if (!extra.length) return payload;
+    const n = payload.rows + extra.length;
+    const grow = (Type, source) => {
+      const out = new Type(n);
+      out.set(source);
+      return out;
+    };
+    const next = {
+      ...payload,
+      rows: n,
+      url: grow(Uint32Array, payload.url),
+      archive: grow(Uint16Array, payload.archive),
+      first: grow(Float64Array, payload.first),
+      last: grow(Float64Array, payload.last),
+      captures: grow(Uint32Array, payload.captures),
+      mStart: grow(Int32Array, payload.mStart),
+      mEnd: grow(Int32Array, payload.mEnd),
+      live: new Uint8Array(payload.urlIds.length + extra.length),
+    };
+    next.live.set(payload.live);
+    const archives = [...payload.archives];
+    extra.forEach((i, k) => {
+      const r = payload.rows + k;
+      const u = next.urlIds.length;
+      next.urls[u] = data.original_url[i] || "";
+      next.urlIds[u] = data.url_id[i] || "";
+      next.live[u] = ALIVE_STATES.has(data.current_state[i]) ? 1 : 0;
+      const raw = data.last_archive[i] || data.first_archive[i] || "";
+      let a = archives.indexOf(raw);
+      if (a < 0) a = archives.push(raw) - 1;
+      next.url[r] = u;
+      next.archive[r] = a;
+      next.first[r] = toMs(data.first_appearance[i]);
+      next.last[r] = toMs(data.last_appearance[i]);
+      next.captures[r] = Number(data.n_captures[i] ?? 0);
+      next.mStart[r] = -1;
+      next.mEnd[r] = -1;
+    });
+    next.archives = archives;
+    return next;
+  };
+
   const transferables = payload =>
     Object.values(payload)
       .filter(value => ArrayBuffer.isView(value))
@@ -1403,10 +1457,24 @@ const plutoIngest = hyparquet => {
           report();
           return all.slice(start, end);
         }
-        const part = await res.arrayBuffer();
-        download.loaded += part.byteLength;
-        report();
-        return part;
+        if (!res.body) {
+          const part = await res.arrayBuffer();
+          download.loaded += part.byteLength;
+          report();
+          return part;
+        }
+        const part = new Uint8Array(end - start);
+        const reader = res.body.getReader();
+        let offset = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          part.set(value, offset);
+          offset += value.length;
+          download.loaded += value.length;
+          report();
+        }
+        return part.buffer.slice(0, offset);
       };
       return {
         size: download.sizes.get(entry.path),
@@ -1435,18 +1503,19 @@ const plutoIngest = hyparquet => {
       : ranged
         ? rangedFile(summaryEntry)
         : await load(summaryEntry);
-    if (ranged) {
-      const { metadata, columns } = await openParquet(
-        summaryFile,
-        COLUMNS.summary
-      );
+    const trimTotal = async (file, entry, wanted) => {
+      const { metadata, columns } = await openParquet(file, wanted);
       let needed = 0;
       for (const group of metadata.row_groups)
         for (const chunk of group.columns)
           if (columns.includes(chunk.meta_data.path_in_schema[0]))
             needed += Number(chunk.meta_data.total_compressed_size);
-      download.total +=
-        needed + download.loaded - download.sizes.get(summaryEntry.path);
+      download.total += needed - download.sizes.get(entry.path);
+    };
+    if (ranged) {
+      const before = download.loaded;
+      await trimTotal(summaryFile, summaryEntry, COLUMNS.summary);
+      download.total += download.loaded - before;
     }
     if (summaryFile && (await rowCount(summaryFile)) <= LARGE_RUN) {
       const { data } = await readColumns(summaryFile, [
@@ -1461,7 +1530,19 @@ const plutoIngest = hyparquet => {
       });
     }
     let capturesLoad = null;
-    const startCaptures = () => (capturesLoad ||= loadAll(tables.captures));
+    const rangedCaptures = async () => {
+      const files = [];
+      for (const entry of tables.captures) {
+        const file = rangedFile(entry);
+        const before = download.loaded;
+        await trimTotal(file, entry, COLUMNS.captures);
+        download.total += download.loaded - before;
+        files.push(file);
+      }
+      return files;
+    };
+    const startCaptures = () =>
+      (capturesLoad ||= ranged ? rangedCaptures() : loadAll(tables.captures));
     if (!ranged) startCaptures();
     const total = summaryFile ? await rowCount(summaryFile) : 0;
     if (total > LARGE_RUN)
@@ -1500,7 +1581,7 @@ const plutoIngest = hyparquet => {
 
     emit({ type: "progress", label: "Loading", progress: 0.97 });
     const payload = capturesPayload(urlTables, captureTables, states);
-    if (payload.rows) return send("full", payload);
+    if (payload.rows) return send("full", withUncaptured(payload, summary));
     return send("full", summary ? summaryPayload(summary) : null);
   };
 
@@ -3675,7 +3756,8 @@ const renameArchives = () => {
   if (kept) selectArchives([...kept]);
   sortedCache.clear();
   chartCache.clear();
-  refresh();
+  if (playingIntro) computeVisible();
+  else refresh();
 };
 
 const setAllArchives = checked => {
