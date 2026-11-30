@@ -2260,12 +2260,19 @@ const loadEntries = entries => {
     );
     return;
   }
-  ingest(request, { upload: true }).catch(err => {
-    console.error("Could not load upload:", err);
-    setLoading(null);
-    updateSearchPlaceholder();
-    alert(err.message || "Could not load that data.");
-  });
+  if (playingIntro) stopIntro();
+  hideHover();
+  document.body.classList.add("no-data");
+  ingest(request, { upload: true })
+    .catch(err => {
+      console.error("Could not load upload:", err);
+      setLoading(null);
+      updateSearchPlaceholder();
+      alert(err.message || "Could not load that data.");
+    })
+    .finally(() => {
+      if (hosts.length) document.body.classList.remove("no-data");
+    });
 };
 
 const entriesFromDrop = async items => {
@@ -3138,7 +3145,9 @@ const drawHostRow = row => {
   row.dots = [];
   if (!playingIntro && pxPerYear >= DOT_ZOOM_MIN && rowH >= DOT_MIN_ROW_H) {
     let lastX = -Infinity;
+    const everyArchive = selectedArchives.size === allArchives.length;
     for (const memento of mementosOf(host)) {
+      if (!everyArchive && !selectedArchives.has(memento.archive)) continue;
       const x = dateToX(memento.ms);
       const change = memento.changed !== false;
       if (x - lastX < DOT_MIN_GAP) {
