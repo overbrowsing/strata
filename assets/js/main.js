@@ -7,7 +7,7 @@ return hyparquet;
 
 /* ------------------- Config ------------------- */
 
-const DEFAULT_DATA_DIR = "assets/data/ed.ac.uk/";
+const DEFAULT_DATA_DIR = "assets/data/demo/ed.ac.uk/";
 const REPO_TREE_API =
   "https://api.github.com/repos/overbrowsing/strata/git/trees/HEAD?recursive=1";
 const REGISTRY_BASE =
