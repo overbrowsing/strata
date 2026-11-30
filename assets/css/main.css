@@ -877,6 +877,9 @@ canvas {
 .legend {
   display: block;
   width: 100%;
+  max-width: 760px;
+  margin-right: auto !important;
+  margin-left: auto !important;
   height: auto;
   margin: .4em 0 0 0;
   overflow: visible
@@ -908,6 +911,14 @@ canvas {
   fill: var(--color-accent)
 }
 
+.legend .point.same {
+  fill: rgb(var(--laurel), .6)
+}
+
+.legend .ring.hit {
+  fill: transparent
+}
+
 .legend [data-tip] {
   cursor: help;
   transition: fill .2s cubic-bezier(.645, .045, .355, 1)
@@ -927,7 +938,8 @@ canvas {
 }
 
 .legend-tip {
-  min-height: 1.5em;
+  min-height: 3em;
+  text-align: center;
   margin: .6em 0 0 0 !important;
   color: var(--color-accent)
 }
@@ -1141,4 +1153,125 @@ body.exhibition footer {
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important
   }
+}
+
+.legend .label,
+.legend .more text {
+  fill: var(--color-accent);
+  font-size: 11px
+}
+
+.legend .label {
+  fill-opacity: .8
+}
+
+.legend .live {
+  fill: rgb(var(--live))
+}
+
+.legend .more rect {
+  fill: var(--color-primary);
+  stroke: rgb(var(--laurel), .6)
+}
+
+.legend .more:hover rect {
+  stroke: var(--color-accent)
+}
+
+#viewport.expandable {
+  cursor: pointer
+}
+
+body.waiting,
+body.waiting * {
+  cursor: wait !important
+}
+
+#isolation-bar {
+  position: fixed;
+  z-index: 20;
+  top: 136px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border: 1px solid var(--color-accent);
+  border-top-width: 2px;
+  background: var(--color-primary);
+  color: var(--color-accent);
+  font-size: 13px;
+  transform: translateX(-50%)
+}
+
+#isolation-bar[hidden] {
+  display: none
+}
+
+
+body.no-data #surface {
+  visibility: hidden
+}
+
+#load-status {
+  position: fixed;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-accent);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  transform: translate(-50%, -50%);
+  pointer-events: none
+}
+
+body.no-data.loading #load-status {
+  display: flex
+}
+
+body.loading main,
+body.loading main *,
+body.loading #viewport,
+body.loading #viewport * {
+  cursor: wait
+}
+
+body.loading header .dropdown > .button,
+body.loading #search {
+  opacity: .4;
+  cursor: not-allowed
+}
+
+b,
+strong {
+  font-weight: inherit
+}
+
+.item .marquee {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap
+}
+
+.item .marquee > span {
+  display: inline-block
+}
+
+.item .marquee:not(.scrolling) > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom
+}
+
+.item .marquee.scrolling > span {
+  animation: marquee var(--duration, 4s) ease-in-out .4s infinite alternate
+}
+
+@keyframes marquee {
+  to { transform: translateX(var(--shift, 0)) }
 }
