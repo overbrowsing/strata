@@ -1450,6 +1450,13 @@ const plutoIngest = hyparquet => {
           headers: { Range: `bytes=${start}-${end - 1}` },
         });
         if (!res.ok) throw new Error(`${entry.path} responded ${res.status}`);
+        if (res.status === 206 && res.headers.get("content-encoding")) {
+          whole ||= fetch(url).then(full => full.arrayBuffer());
+          const all = await whole;
+          download.loaded += all.byteLength;
+          report();
+          return all.slice(start, end);
+        }
         if (res.status === 200) {
           whole ||= res.arrayBuffer();
           const all = await whole;
@@ -1973,8 +1980,11 @@ const probeDataFiles = async base => {
       fetch(base + name, { method: "HEAD" })
         .then(res => {
           if (!res.ok) return -1;
-          if (res.headers.get("accept-ranges") === "bytes") ranges = true;
-          return Number(res.headers.get("content-length")) || 0;
+          const encoded = Boolean(res.headers.get("content-encoding"));
+          if (res.headers.get("accept-ranges") === "bytes" && !encoded)
+            ranges = true;
+          const size = Number(res.headers.get("content-length")) || 0;
+          return encoded ? Math.round(size * 1.2) : size;
         })
         .catch(() => -1)
     )
@@ -3069,11 +3079,11 @@ const drawDenseRows = (view, scrollLeft, scrollTop, viewW, viewH, width) => {
 };
 
 const drawBandRow = (row, width) => {
-  plotCtx.strokeStyle = ink(1);
+  plotCtx.strokeStyle = ink(0.35);
   plotCtx.lineWidth = 1;
   plotCtx.beginPath();
-  plotCtx.moveTo(0, row.top);
-  plotCtx.lineTo(width, row.top + 10);
+  plotCtx.moveTo(0, Math.round(row.top) + 0.5);
+  plotCtx.lineTo(width, Math.round(row.top) + 0.5);
   plotCtx.stroke();
 };
 
