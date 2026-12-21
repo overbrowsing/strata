@@ -629,12 +629,7 @@ input[type="checkbox"], input[type="radio"] {
 }
 
 .menu-option .badge {
-  margin-left: auto;
-  padding-left: var(--space-5)
-}
-
-.menu-option.on .badge {
-  margin-right: calc(-1 * var(--space-2))
+  margin-left: var(--space-2)
 }
 
 .menu-option input {
@@ -2065,10 +2060,6 @@ body.loading .loading-cover .text-btn {
 
 #scopes-list .menu-option.on {
   padding-right: calc(var(--row-pad) + 14px + var(--space-1))
-}
-
-#scopes-list .menu-option.on .badge {
-  margin-right: 0
 }
 
 .nav__slider.is-off, body.loading .nav__slider {
