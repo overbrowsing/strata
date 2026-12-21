@@ -29,7 +29,7 @@ const MONTH_MS = 30.44 * DAY_MS;
 const YEAR_MS = 365.25 * DAY_MS;
 const INTRO_DURATION_MS = 3200;
 
-const SPACE = [0, 4, 8, 12, 16, 24, 32];
+const SPACE = [0, 4, 8, 11, 15, 23, 30];
 const LINE = 1;
 const CHAPTER_H = SPACE[5];
 const OVERVIEW_H = CHAPTER_H + SPACE[6];
@@ -38,26 +38,26 @@ const AXIS_TEXT_Y = AXIS_H / 2 + 5;
 const MINI_BOTTOM = OVERVIEW_H - LINE;
 const MINI_HEIGHT = MINI_BOTTOM - CHAPTER_H - SPACE[2];
 const CHROME_H = AXIS_H + OVERVIEW_H;
-const BAND_H = 30;
+const BAND_H = 29;
 const PLOT_EDGE_PAD = 5;
 
 const ZOOM_MIN_PX_YEAR = 2;
 const ZOOM_MAX_PX_YEAR = 50000;
 const ROW_MIN_H = 0.0001;
-const ROW_MAX_H = 32;
+const ROW_MAX_H = 30;
 const DENSE_ROW_H = 1;
 const DENSE_MAX_STACK = 16;
-const LABEL_MIN_ROW_H = 11;
-const TICK_SPACING_PX = 90;
+const LABEL_MIN_ROW_H = 10;
+const TICK_SPACING_PX = 86;
 
 const PLOT_MAX_H = 15000000;
 const CANVAS_MAX_SIDE = 16000;
 const DRAW_MARGIN = 100;
 
 const CAPTURE_SIZE = 4;
-const CAPTURE_HIT_RADIUS = 20;
+const CAPTURE_HIT_RADIUS = 19;
 const CAPTURE_MIN_GAP = 8;
-const CAPTURE_MIN_ROW_H = 14;
+const CAPTURE_MIN_ROW_H = 13;
 const CAPTURE_ZOOM_MIN_PX_YEAR = 120;
 
 const ERAS = [
@@ -367,7 +367,7 @@ const hexToRgb = (hex) => {
   return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
 };
 const SANS = getComputedStyle(document.body).fontFamily;
-const FONT_SM = `${getComputedStyle(document.documentElement).getPropertyValue("--size-small").trim() || "13.5px"} ${SANS}`;
+const FONT_SM = `${getComputedStyle(document.documentElement).getPropertyValue("--size-small").trim() || "13px"} ${SANS}`;
 let FG = "";
 let BG = "";
 let GREEN = "";
@@ -4943,7 +4943,7 @@ function marquee(el) {
   el.classList.add("scrolling");
   el.innerHTML = `<span class="marquee"><span>${orig}</span><span aria-hidden="true">${orig}</span></span>`;
   const move = el.firstElementChild.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-(w + gap)}px)` }], { duration: (w + gap) / 40 * 1000, delay: 500, iterations: Infinity });
-  const fade = el.animate([{ "--fade-l": "0px" }, { "--fade-l": "16px" }], { duration: 200, delay: 500, fill: "forwards" });
+  const fade = el.animate([{ "--fade-l": "0px" }, { "--fade-l": "15px" }], { duration: 200, delay: 500, fill: "forwards" });
   return () => { move.cancel(); fade.cancel(); el.classList.remove("scrolling"); if (el.querySelector(".marquee")) el.innerHTML = orig; };
 }
 
@@ -5153,7 +5153,7 @@ document.addEventListener("click", (e) => {
 
 /* ------------------- Chart views ------------------- */
 
-const CHART_FONT_SM = `${cssToken("--size-small") || "13.5px"} ${SANS}`;
+const CHART_FONT_SM = `${cssToken("--size-small") || "13px"} ${SANS}`;
 const CHART_FONT_MD = CHART_FONT_SM;
 const CHART_GUTTER = SPACE[3];
 const CHART_LEFT = SPACE[6] * 2;
