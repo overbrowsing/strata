@@ -1,14 +1,16 @@
 # Strata
 
-*Strata* is a web app for visualising the history of websites as recorded by web archives. Using data gathered by [*Pluto*](https://github.com/overbrowsing/pluto), it draws every URL as a layer on a shared timeline, from its first archived capture to its last, revealing when pages appeared, how long they lasted and what survives today. Zoom from decades down to a single capture and open it as it was, in the archive that holds it.
+## Overview
+
+*Strata* is a tool for seeing the history of a website as web archives recorded it. Using data gathered by [*Pluto*](https://github.com/overbrowsing/pluto), it turns every archived web page into a picture: when it appeared, how long it lasted and what survives today. Explore it as a timeline, a map, a family tree and more, then open any capture as it was.
 
 ## Usage
 
-   1. Run [*Pluto*](https://github.com/overbrowsing/pluto) on the URL(s) you want to analyse
+   1. Run [*Pluto*](https://github.com/overbrowsing/pluto) on the URI(s) you want to explore
 
    2. Open *Strata* ([https://overbrowsing.com/strata](https://overbrowsing.com/strata))
 
-   3. Click **Upload Data** and choose the folder Pluto saved your results to (`output/` by default, or wherever you pointed `--output`)
+   3. Click **Import** and choose the folder Pluto saved your results to (`output/` by default, or wherever you pointed `--output`)
 
 ## Credits
 
