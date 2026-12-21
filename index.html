@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
-<body class="no-data">
+<body class="no-data loading">
 
 <div id="app" class="app">
   <header class="app-header">
@@ -113,6 +113,7 @@
   </header>
 
   <main class="workspace" id="workspace">
+    <div class="loading-cover" id="loading-cover" role="status" aria-live="polite"><div class="progress"><div class="progress__head"><span class="progress__name" id="loading-name">Strata</span><button type="button" class="text-btn" id="cancel-loading-button">Cancel</button></div><div class="bar indet" id="loading-bar"><i></i></div><p class="progress__msg" id="loading-msg"><span class="dots">Loading</span></p></div></div>
     <div class="timeline" id="timeline-viewport">
       <div class="timeline__surface" id="timeline-surface">
         <div class="timeline__overview" id="timeline-overview"><canvas id="timeline-overview-canvas"></canvas></div>
