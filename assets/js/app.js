@@ -4930,6 +4930,8 @@ const stepViewer = (delta) => {
   showViewerCapture();
 };
 
+let viewerTick = 0;
+
 const showViewerCapture = async () => {
   const memento = viewerMementos[viewerIndex];
   if (!memento || !viewerHost) return;
@@ -4943,7 +4945,18 @@ const showViewerCapture = async () => {
   viewerCountEl.textContent = `${(viewerIndex + 1).toLocaleString()} / ${viewerMementos.length.toLocaleString()}`;
   viewerPrevButton.disabled = viewerIndex === 0;
   viewerNextButton.disabled = viewerIndex === viewerMementos.length - 1;
-  viewerMessage.textContent = "Loading…";
+  viewerMessage.innerHTML = `<div class="progress"><div class="progress__head"><span class="progress__name">${esc(shownURL(viewerHost.host))}</span></div><div class="bar"><i></i></div><p class="progress__msg">Loading 0%</p></div>`;
+  clearInterval(viewerTick);
+  const viewerStart = performance.now();
+  viewerTick = setInterval(() => {
+    const bar = viewerMessage.querySelector(".bar");
+    if (!bar || !viewerMessage.classList.contains("loading") || viewerMessage.hidden)
+      return clearInterval(viewerTick);
+    const pct = Math.round(90 * (1 - Math.exp(-(performance.now() - viewerStart) / 2500)));
+    bar.classList.remove("indet");
+    bar.firstElementChild.style.width = `${pct}%`;
+    viewerMessage.querySelector(".progress__msg").textContent = `Loading ${pct}%`;
+  }, 100);
   viewerMessage.classList.add("loading");
   viewerMessage.hidden = false;
   viewerExternalLink.removeAttribute("href");
