@@ -1895,6 +1895,11 @@ body.loading .loading-cover .text-btn {
   pointer-events: auto
 }
 
+.viewer__message .progress {
+  width: min(432px, 100%);
+  text-align: left
+}
+
 /* ------------------- Notice ------------------- */
 
 .notice {
