@@ -5182,8 +5182,7 @@ const buildScopeFilter = () => {
     const count = scopeCounts.get(id);
     return `<label class="menu-option${count ? " on" : " disabled"}">
         <input type="checkbox" value="${id}" ${count ? "checked" : "disabled"}>
-        <span class="menu-label"><span>${label}</span><small>${hint}</small></span>
-        <span class="badge">${count.toLocaleString()}</span>
+        <span class="menu-label"><span>${label}<span class="badge">${count.toLocaleString()}</span></span><small>${hint}</small></span>
       </label>`;
   }).join("");
   setAllScopes();
