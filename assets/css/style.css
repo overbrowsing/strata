@@ -849,6 +849,10 @@ input[type="checkbox"], input[type="radio"] {
   background: var(--bg-raised)
 }
 
+.btn > svg.turn {
+  transform: rotate(-90deg)
+}
+
 .btn > svg, .icon-action > svg {
   width: 14px;
   height: 14px
@@ -1118,22 +1122,122 @@ body.loading .app-header .picker__button, body.loading #url-search {
   cursor: not-allowed !important
 }
 
-#loading-message {
-  position: fixed;
-  z-index: 5;
-  top: 50%;
-  left: 50%;
+.loading-cover {
+  position: absolute;
+  z-index: 60;
   display: none;
+  justify-content: center;
   align-items: center;
-  gap: var(--space-3);
-  color: var(--fg);
-  font-variant-numeric: tabular-nums;
-  transform: translate(-50%, -50%);
-  pointer-events: none
+  background: var(--bg);
+  inset: 0
 }
 
-body.no-data.loading #loading-message {
+body.loading .loading-cover {
   display: flex
+}
+
+body.loading #archive-summary {
+  visibility: hidden
+}
+
+body.loading .loading-cover .text-btn {
+  cursor: pointer
+}
+
+.loading-cover .progress {
+  width: min(432px, calc(100% - var(--space-5) * 2))
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0
+}
+
+.progress__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+  min-width: 0
+}
+
+.progress__name {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--fg);
+  font: var(--type-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.progress__msg {
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  color: var(--fg-muted);
+  font: var(--type-small);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.progress__head .text-btn {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  line-height: 1
+}
+
+.bar {
+  position: relative;
+  overflow: hidden;
+  height: 2px;
+  border-radius: 899px;
+  background: var(--line)
+}
+
+.bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: inherit;
+  background: var(--fg);
+  transition: width var(--motion-fast) var(--ease)
+}
+
+.bar.indet i {
+  animation: fill 12s cubic-bezier(0.1, 0.6, 0.3, 1) forwards
+}
+
+.dots::after {
+  content: "";
+  display: inline-block;
+  width: 1.1em;
+  text-align: left;
+  animation: dots 1.2s steps(1) infinite
+}
+
+@keyframes fill {
+  from {
+    width: 0
+  }
+  to {
+    width: 92%
+  }
+}
+
+@keyframes dots {
+  0% {
+    content: "."
+  }
+  33% {
+    content: ".."
+  }
+  66% {
+    content: "..."
+  }
 }
 
 /* ------------------- Navigation ------------------- */
@@ -1962,11 +2066,11 @@ body.no-data.loading #loading-message {
   margin-right: 0
 }
 
-.nav__slider.is-off {
+.nav__slider.is-off, body.loading .nav__slider {
   opacity: 0.38
 }
 
-.nav__slider.is-off, .nav__slider.is-off * {
+.nav__slider.is-off, .nav__slider.is-off *, body.loading .nav__slider, body.loading .nav__slider * {
   cursor: not-allowed !important
 }
 
