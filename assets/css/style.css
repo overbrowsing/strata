@@ -80,10 +80,10 @@ html {
   --green: #8ce000;
 
   --font: "Overbrowsing", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
-  --size-title: 23.5px;
-  --size-body: 14.5px;
-  --size-small: 13.5px;
-  --size-xs: 12px;
+  --size-title: 22px;
+  --size-body: 14px;
+  --size-small: 13px;
+  --size-xs: 11px;
   --type-title: 500 var(--size-title)/1.2 var(--font);
   --type-body: 400 var(--size-body)/1.3 var(--font);
   --type-strong: 500 var(--size-body)/1.3 var(--font);
@@ -97,10 +97,10 @@ html {
 
   --space-1: 4px;
   --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
+  --space-3: 11px;
+  --space-4: 15px;
+  --space-5: 23px;
+  --space-6: 30px;
   --gutter: var(--space-3);
   --row-inset: var(--space-1);
   --row-pad: calc(var(--gutter) - var(--row-inset));
@@ -109,19 +109,19 @@ html {
   --radius: 3px;
   --radius-md: 4px;
   --radius-lg: 6px;
-  --shadow: 0 8px 30px rgba(0, 0, 0, 0.10);
-  --shadow-lg: 0 24px 80px rgba(0, 0, 0, 0.12);
+  --shadow: 0 8px 29px rgba(0, 0, 0, 0.10);
+  --shadow-lg: 0 23px 76px rgba(0, 0, 0, 0.12);
   --backdrop: rgba(237, 237, 237, 0.6);
 
-  --control-h: 32px;
-  --control-sm: 28px;
+  --control-h: 30px;
+  --control-sm: 27px;
   --control-xs: calc(var(--control-h) - 6px);
   --hair: 2px;
   --header-h: calc(var(--control-h) + 2 * var(--gutter) + 1px);
   --overview-h: calc(var(--space-5) + var(--space-6));
   --axis-h: calc(var(--space-6) + var(--space-4));
-  --picker-w: 340px;
-  --search-w: 232px;
+  --picker-w: 323px;
+  --search-w: 220px;
 
   --icon-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3 3 7-7'/%3E%3C/svg%3E");
   --icon-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.5 5.75 8 10.25l-4.5-4.5'/%3E%3C/svg%3E");
@@ -242,10 +242,6 @@ input, select, input {
   gap: var(--space-4)
 }
 
-.embedded .foot-credit, .embedded .foot-end {
-  visibility: hidden
-}
-
 /* ------------------- Animations ------------------- */
 
 @keyframes magic-fade {
@@ -269,12 +265,13 @@ input, select, input {
 
 a {
   color: var(--fg);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
   cursor: pointer
 }
 
 a:hover {
-  color: var(--fg-muted)
+  color: var(--fg)
 }
 
 h1, h2, h3 {
@@ -323,10 +320,10 @@ a[href^="http"], a[href^="http"] *, a[target="_blank"], a[target="_blank"] * {
   background: 0 0;
   color: var(--fg-muted);
   font: var(--type-small);
-  line-height: 17px;
+  line-height: 16px;
   letter-spacing: var(--tracking);
   text-align: center;
-  border-radius: 999px;
+  border-radius: 949px;
   font-variant-numeric: tabular-nums
 }
 
@@ -442,8 +439,8 @@ a[href^="http"], a[href^="http"] *, a[target="_blank"], a[target="_blank"] * {
 }
 
 .icon-action svg {
-  width: 16px;
-  height: 16px
+  width: 15px;
+  height: 15px
 }
 
 button {
@@ -496,9 +493,9 @@ button, .seg button {
 input[type="search"]::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
-  margin: 0 calc(var(--space-2) - 28px) 0 var(--space-1);
+  width: 15px;
+  height: 15px;
+  margin: 0 calc(var(--space-2) - 27px) 0 var(--space-1);
   background: var(--fg-muted);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.25' stroke-linecap='round'%3E%3Cpath d='m12 4-8 8m0-8 8 8'/%3E%3C/svg%3E") center / 16px no-repeat;
   cursor: pointer
@@ -534,8 +531,8 @@ input::placeholder {
 }
 
 input[type="checkbox"], input[type="radio"] {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   margin: 0;
   accent-color: var(--fg)
 }
@@ -543,8 +540,8 @@ input[type="checkbox"], input[type="radio"] {
 /* ------------------- Menus ------------------- */
 
 .menu {
-  min-width: 220px;
-  max-width: 340px;
+  min-width: 209px;
+  max-width: 323px;
   padding: calc(var(--row-inset) - 1px);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -618,10 +615,10 @@ input[type="checkbox"], input[type="radio"] {
   position: absolute;
   top: 50%;
   right: var(--row-pad);
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   background: var(--fg);
-  mask: var(--icon-tick) center / 16px no-repeat;
+  mask: var(--icon-tick) center / 15px no-repeat;
   transform: translateY(-50%)
 }
 
@@ -648,7 +645,7 @@ input[type="checkbox"], input[type="radio"] {
 
 .menu-code {
   flex: none;
-  width: 64px;
+  width: 61px;
   overflow: hidden;
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
@@ -695,15 +692,15 @@ input[type="checkbox"], input[type="radio"] {
 }
 
 .hub-row {
-  min-height: 48px;
+  min-height: 46px;
   color: var(--fg);
   text-decoration: none
 }
 
 .hub-logo {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 23px;
+  height: 23px;
   margin-right: var(--space-1);
   border-radius: var(--radius);
   outline: 1px solid var(--line);
@@ -737,16 +734,16 @@ input[type="checkbox"], input[type="radio"] {
 .chev {
   display: inline-block;
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   background: currentColor;
-  mask: var(--icon-chev) center / 16px no-repeat;
+  mask: var(--icon-chev) center / 15px no-repeat;
   vertical-align: middle
 }
 
 .hub-go {
   flex: none;
-  margin: 0 calc((var(--control-sm) - 16px) / 2)
+  margin: 0 calc((var(--control-sm) - 15px) / 2)
 }
 
 .hub-rule {
@@ -762,7 +759,7 @@ input[type="checkbox"], input[type="radio"] {
 
 .scrolling {
   text-overflow: clip;
-  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - 16px), transparent)
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - 15px), transparent)
 }
 
 .popover {
@@ -825,7 +822,7 @@ input[type="checkbox"], input[type="radio"] {
 }
 
 .picker__button:is(:hover, :focus-visible, [aria-expanded="true"]) .chev {
-  width: 16px;
+  width: 15px;
   margin-left: var(--space-2);
   opacity: 1
 }
@@ -853,8 +850,8 @@ input[type="checkbox"], input[type="radio"] {
 }
 
 .btn > svg, .icon-action > svg {
-  width: 16px;
-  height: 16px
+  width: 15px;
+  height: 15px
 }
 
 .icon-action {
@@ -875,7 +872,7 @@ input[type="checkbox"], input[type="radio"] {
 
 .search-field input[type="search"] {
   width: 100%;
-  padding-right: 28px;
+  padding-right: 27px;
   transition: padding var(--motion) var(--ease), color var(--motion) var(--ease)
 }
 
@@ -892,10 +889,10 @@ input[type="checkbox"], input[type="radio"] {
 .search-icon {
   position: absolute;
   top: 50%;
-  right: calc((var(--control-h) - 16px) / 2 - 1px);
+  right: calc((var(--control-h) - 15px) / 2 - 1px);
   translate: 0 -50%;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   color: var(--fg-muted);
   pointer-events: none
 }
@@ -910,7 +907,7 @@ input[type="checkbox"], input[type="radio"] {
   flex: none;
   gap: 0;
   min-width: var(--control-h);
-  padding: 0 calc((var(--control-h) - 18px) / 2);
+  padding: 0 calc((var(--control-h) - 17px) / 2);
   transition: padding var(--motion) var(--ease), background-color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease)
 }
 
@@ -1175,7 +1172,7 @@ body.no-data.loading #loading-message {
 
 .nav__track {
   position: relative;
-  width: clamp(56px, calc((100vw - 964px) / 2), 208px);
+  width: clamp(53px, calc((100vw - 916px) / 2), 198px);
   height: 100%
 }
 
@@ -1211,7 +1208,7 @@ body.no-data.loading #loading-message {
 }
 
 .nav__value {
-  min-width: 32px;
+  min-width: 30px;
   color: var(--fg);
   font-variant-numeric: tabular-nums;
   text-align: center
@@ -1363,7 +1360,7 @@ body.no-data.loading #loading-message {
   position: fixed;
   z-index: 50;
   display: none;
-  width: 384px;
+  width: 365px;
   pointer-events: none
 }
 
@@ -1500,7 +1497,7 @@ body.no-data.loading #loading-message {
 .tip {
   position: fixed;
   z-index: 1000;
-  max-width: 260px;
+  max-width: 247px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   margin: 0;
@@ -1550,7 +1547,7 @@ body.no-data.loading #loading-message {
 .dialog {
   display: flex;
   flex-direction: column;
-  width: min(560px, calc(100vw - 32px));
+  width: min(532px, calc(100vw - 30px));
   max-width: 100%;
   max-height: 100%;
   padding: 0;
@@ -1663,7 +1660,7 @@ body.no-data.loading #loading-message {
 
 .viewer .dialog__head {
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, 760px) minmax(max-content, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 722px) minmax(max-content, 1fr);
   padding: var(--gutter);
   gap: var(--space-2)
 }
@@ -1805,8 +1802,8 @@ body.no-data.loading #loading-message {
   align-items: center;
   gap: var(--space-3);
   width: max-content;
-  max-width: min(620px, calc(100% - 2 * var(--space-4)));
-  min-height: 48px;
+  max-width: min(589px, calc(100% - 2 * var(--space-4)));
+  min-height: 46px;
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -1844,8 +1841,8 @@ body.no-data.loading #loading-message {
 
 @media screen and (max-width: 1100px) {
   :root {
-    --picker-w: 240px;
-    --search-w: 170px
+    --picker-w: 228px;
+    --search-w: 162px
   }
 
   .app-header, .app-header__actions {
@@ -1941,7 +1938,7 @@ body.no-data.loading #loading-message {
 }
 
 #scopes-list .menu-option.on {
-  padding-right: calc(var(--row-pad) + 16px + var(--space-1))
+  padding-right: calc(var(--row-pad) + 15px + var(--space-1))
 }
 
 #scopes-list .menu-option.on .badge {
