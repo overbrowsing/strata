@@ -2,16 +2,15 @@
 <html lang="en-GB">
 
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>Strata — Overbrowsing</title>
-  <meta name="description" content="Overbrowsing. Exploring the web of yesterday, today and tomorrow.">
-  <meta property="og:title" content="Strata — Overbrowsing">
-  <meta property="og:description" content="Overbrowsing. Exploring the web of yesterday, today and tomorrow.">
-  <meta property="og:image" content="https://overbrowsing.com/assets/media/images/card.gif">
+  <title>Strata • Overbrowsing</title>
+  <meta name="description" content="Exploring the web of yesterday, today and tomorrow.">
+  <meta property="og:title" content="Overbrowsing">
+  <meta property="og:description" content="Exploring the web of yesterday, today and tomorrow.">
+  <meta property="og:image" content="https://overbrowsing.com/assets/media/card.webp">
   <meta property="og:url" content="https://overbrowsing.com">
   <link rel="stylesheet" href="assets/css/style.css">
-<script>if (window.self !== window.top) document.documentElement.classList.add("embedded");</script>
 </head>
 
 <body class="no-data">
@@ -21,7 +20,7 @@
     <div class="app-header__identity">
       <span class="app-header__brand">Strata</span>
         <div class="picker" id="import-picker">
-          <button type="button" class="btn reveal picker__button" data-tip="Import" id="upload-button" aria-haspopup="menu" aria-controls="import-menu" aria-label="Import"><svg data-icon="upload"></svg><span class="reveal__label"><span>Import</span></span></button>
+          <button type="button" class="btn reveal picker__button" title="Import" id="upload-button" aria-haspopup="menu" aria-controls="import-menu" aria-label="Import"><svg data-icon="upload"></svg><span class="reveal__label"><span>Import</span></span></button>
           <div class="menu picker__menu" id="import-menu" role="menu" hidden>
             <div class="menu-list">
               <button type="button" class="menu-option hub-row" id="import-folder-button" role="menuitem"><span class="hub-logo hub-tile"><svg data-icon="folder"></svg></span><span class="hub-text"><span class="menu-label">Open folder</span><small>The folder Pluto made</small></span><i class="chev right hub-go"></i></button>
@@ -34,8 +33,8 @@
     </div>
     <div class="app-header__flow">
       <div class="zoom-controls" id="timeline-nav">
-          <label class="nav__slider" data-tip="Time scale · 0 to reset"><span class="nav__track"><canvas class="nav__ticks"></canvas><input type="range" id="time-slider" min="0" max="1000" value="0" aria-label="Time zoom"></span><output class="nav__value" id="time-value"></output></label>
-          <label class="nav__slider" data-tip="Row height · 0 to reset"><span class="nav__track"><canvas class="nav__ticks"></canvas><input type="range" id="row-slider" min="-1000" max="1000" value="0" aria-label="Row height"></span><output class="nav__value" id="row-value"></output></label>
+          <label class="nav__slider" title="Time scale · 0 to reset"><span class="nav__track"><canvas class="nav__ticks"></canvas><input type="range" id="time-slider" min="0" max="1000" value="0" aria-label="Time zoom"></span><output class="nav__value" id="time-value"></output></label>
+          <label class="nav__slider" title="Row height · 0 to reset"><span class="nav__track"><canvas class="nav__ticks"></canvas><input type="range" id="row-slider" min="-1000" max="1000" value="0" aria-label="Row height"></span><output class="nav__value" id="row-value"></output></label>
         </div>
     </div>
     <div class="app-header__actions">
@@ -46,30 +45,30 @@
         <option value="captures">Sort: Captures</option>
       </select>
       <div class="picker" id="view-picker">
-        <button type="button" class="btn reveal picker__button" data-tip="View" id="view-button" aria-haspopup="menu" aria-controls="view-menu"><svg data-icon="view"></svg><span class="reveal__label"><span>View</span></span></button>
+        <button type="button" class="btn reveal picker__button" title="View" id="view-button" aria-haspopup="menu" aria-controls="view-menu"><svg data-icon="view"></svg><span class="reveal__label"><span>View</span></span></button>
         <div class="menu picker__menu" id="view-menu" role="menu" hidden>
           <div class="menu-list">
-            <label class="menu-option on"><input type="radio" name="view" value="timeline-date" checked><span class="menu-label"><span>Timeline</span><small>Every URI, first capture to last</small></span></label>
-            <label class="menu-option"><input type="radio" name="view" value="survival"><span class="menu-label"><span>Lifelines</span><small>How long URIs stay archived</small></span></label>
-            <label class="menu-option"><input type="radio" name="view" value="growth"><span class="menu-label"><span>Pulse</span><small>URIs born and gone, month by month</small></span></label>
-            <label class="menu-option"><input type="radio" name="view" value="archiveheat"><span class="menu-label"><span>Blaze</span><small>Each archive's activity over time</small></span></label>
+            <label class="menu-option on"><input type="radio" name="view" value="timeline-date" checked><span class="menu-label"><span>Timeline</span><small>Every URL, first capture to last</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="survival"><span class="menu-label"><span>Lifelines</span><small>How long URLs stay archived</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="growth"><span class="menu-label"><span>Pulse</span><small>URLs born and gone, month by month</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="archiveheat"><span class="menu-label"><span>Blaze</span><small>Each archive’s activity over time</small></span></label>
             <label class="menu-option"><input type="radio" name="view" value="spiral"><span class="menu-label"><span>Vortex</span><small>Time wound into a spiral</small></span></label>
             <label class="menu-option"><input type="radio" name="view" value="orbit"><span class="menu-label"><span>Orbit</span><small>Years circling today</small></span></label>
-            <label class="menu-option"><input type="radio" name="view" value="arcs"><span class="menu-label"><span>Arcs</span><small>Web archives that hold the same URIs</small></span></label>
-            <label class="menu-option"><input type="radio" name="view" value="river"><span class="menu-label"><span>River</span><small>URIs flowing between eras</small></span></label>
-            <label class="menu-option"><input type="radio" name="view" value="dial"><span class="menu-label"><span>Dial</span><small>When each web archive crawls in a day</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="arcs"><span class="menu-label"><span>Arcs</span><small>Archives that hold the same URLs</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="river"><span class="menu-label"><span>River</span><small>URLs flowing between eras</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="dial"><span class="menu-label"><span>Dial</span><small>When each archive crawls in a day</small></span></label>
             <label class="menu-option"><input type="radio" name="view" value="quilt"><span class="menu-label"><span>Quilt</span><small>Every day of every year</small></span></label>
-            <label class="menu-option"><input type="radio" name="view" value="cadence"><span class="menu-label"><span>Cadence</span><small>How often web archives come back</small></span></label>
-            <label class="menu-option"><input type="radio" name="view" value="relay"><span class="menu-label"><span>Relay</span><small>URIs handed on between web archives</small></span></label>
-            <label class="menu-option"><input type="radio" name="view" value="loom"><span class="menu-label"><span>Loom</span><small>URIs pulled between their web archives</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="cadence"><span class="menu-label"><span>Cadence</span><small>How often archives come back</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="relay"><span class="menu-label"><span>Relay</span><small>URLs handed on between archives</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="loom"><span class="menu-label"><span>Loom</span><small>URLs pulled between their archives</small></span></label>
             <label class="menu-option"><input type="radio" name="view" value="family"><span class="menu-label"><span>Family</span><small>Subdomains grown into a family tree</small></span></label>
-            <label class="menu-option"><input type="radio" name="view" value="core"><span class="menu-label"><span>Core</span><small>Web archives drilled through time</small></span></label>
-            <label class="menu-option"><input type="radio" name="view" value="sky"><span class="menu-label"><span>Cosmos</span><small>Every URI as a star</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="core"><span class="menu-label"><span>Core</span><small>Archives drilled through time</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="sky"><span class="menu-label"><span>Cosmos</span><small>Every URL as a star</small></span></label>
           </div>
         </div>
       </div>
       <div class="picker" id="sort-picker">
-        <button type="button" class="btn reveal picker__button" data-tip="Sort" id="sort-button" aria-haspopup="menu" aria-controls="sort-menu"><svg data-icon="sort"></svg><span class="reveal__label"><span>Sort</span></span></button>
+        <button type="button" class="btn reveal picker__button" title="Sort" id="sort-button" aria-haspopup="menu" aria-controls="sort-menu"><svg data-icon="sort"></svg><span class="reveal__label"><span>Sort</span></span></button>
         <div class="menu picker__menu" id="sort-menu" role="menu" hidden>
           <div class="menu-list">
             <label class="menu-option on"><input type="radio" name="sort" value="date" checked><span class="menu-label"><span>Chronological</span><small>Oldest first</small></span></label>
@@ -80,7 +79,7 @@
         </div>
       </div>
       <div class="picker" id="archives-picker">
-        <button type="button" class="btn reveal picker__button" data-tip="Web archives" id="archives-button" aria-haspopup="menu" aria-controls="archives-menu"><svg data-icon="archive"></svg><span class="reveal__label"><span>Web archives</span></span></button>
+        <button type="button" class="btn reveal picker__button" title="Archives" id="archives-button" aria-haspopup="menu" aria-controls="archives-menu"><svg data-icon="archive"></svg><span class="reveal__label"><span>Archives</span></span></button>
         <div class="menu picker__menu" id="archives-menu" role="menu" hidden>
           <div class="menu-bar">
             <button type="button" class="text-btn" id="archives-all-button">All</button>
@@ -94,12 +93,12 @@
         </div>
       </div>
       <div class="picker" id="scopes-picker">
-        <button type="button" class="btn reveal picker__button" data-tip="Filter" id="scopes-button" aria-haspopup="menu" aria-controls="scopes-menu"><svg data-icon="filter"></svg><span class="reveal__label"><span>Filter</span></span></button>
+        <button type="button" class="btn reveal picker__button" title="Filter" id="scopes-button" aria-haspopup="menu" aria-controls="scopes-menu"><svg data-icon="filter"></svg><span class="reveal__label"><span>Filter</span></span></button>
         <div class="menu picker__menu" id="scopes-menu" role="menu" hidden>
           <div class="menu-list" id="scopes-list"></div>
         </div>
       </div>
-      <span class="search-field"><input type="search" id="url-search" placeholder="Search" aria-label="Search URIs"><svg class="search-icon" data-icon="inspect"></svg></span>
+      <span class="search-field"><input type="search" id="url-search" placeholder="Search" aria-label="Search URLs"><svg class="search-icon" data-icon="inspect"></svg></span>
       <input type="file" id="folder-input" webkitdirectory directory multiple hidden>
       <input type="file" id="files-input" multiple hidden>
     </div>
@@ -179,9 +178,9 @@
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="viewer-host">
     <div class="dialog__head">
       <div class="seg viewer__navigation" role="group" aria-label="Captures">
-        <button type="button" id="viewer-prev-button" data-tip="Previous capture · ←" aria-label="Previous capture"><svg data-icon="back"></svg></button>
-        <button type="button" id="viewer-next-button" data-tip="Next capture · →" aria-label="Next capture"><svg data-icon="forward"></svg></button>
-        <button type="button" id="viewer-reload-button" data-tip="Reload" aria-label="Reload"><svg data-icon="reload"></svg></button>
+        <button type="button" id="viewer-prev-button" title="Previous capture · ←" aria-label="Previous capture"><svg data-icon="back"></svg></button>
+        <button type="button" id="viewer-next-button" title="Next capture · →" aria-label="Next capture"><svg data-icon="forward"></svg></button>
+        <button type="button" id="viewer-reload-button" title="Reload" aria-label="Reload"><svg data-icon="reload"></svg></button>
       </div>
       <div class="viewer__address">
         <span class="viewer__meta viewer__archive" id="viewer-archive"></span>
@@ -189,8 +188,8 @@
         <span class="viewer__meta viewer__when"><span id="viewer-date"></span><span id="viewer-count"></span></span>
       </div>
       <div class="dialog__tools">
-        <a class="icon-action" id="viewer-external-link" target="_blank" rel="noopener" data-tip="Open in new tab" aria-label="Open in new tab"><svg data-icon="popout"></svg></a>
-        <button type="button" class="icon-action" id="viewer-close-button" data-tip="Close · Esc" aria-label="Close"><svg data-icon="close"></svg></button>
+        <a class="icon-action" id="viewer-external-link" target="_blank" rel="noopener" title="Open in new tab" aria-label="Open in new tab"><svg data-icon="popout"></svg></a>
+        <button type="button" class="icon-action" id="viewer-close-button" title="Close · Esc" aria-label="Close"><svg data-icon="close"></svg></button>
       </div>
     </div>
     <div class="dialog__body viewer__stage">
@@ -201,7 +200,7 @@
 </div>
 
 <div id="mobile-notice">
-  <p>Strata is a desktop experience.<br>Please open this web page on a larger screen.</p>
+  <p>Strata is a desktop experience.<br>Please open this webpage on a larger screen.</p>
 </div>
 
 <script src="assets/js/app.js"></script>
