@@ -10,12 +10,8 @@ return hyparquet;
 const DEFAULT_DATA_DIR = "assets/data/demo/ed.ac.uk/";
 const DEMO_TREE_API =
   "https://api.github.com/repos/overbrowsing/strata/git/trees/HEAD?recursive=1";
-const REGISTRY_CDN =
-  "https://cdn.jsdelivr.net/gh/overbrowsing/web-archive.txt@main/registry";
 const REGISTRY_BASE =
   "https://raw.githubusercontent.com/overbrowsing/web-archive.txt/main/registry";
-const REGISTRY_LIST =
-  "https://data.jsdelivr.com/v1/packages/gh/overbrowsing/web-archive.txt@main?structure=flat";
 const REGISTRY_API =
   "https://api.github.com/repos/overbrowsing/web-archive.txt/contents/registry";
 const REPLAY_FALLBACK = {
@@ -29,7 +25,7 @@ const MONTH_MS = 30.44 * DAY_MS;
 const YEAR_MS = 365.25 * DAY_MS;
 const INTRO_DURATION_MS = 3200;
 
-const SPACE = [0, 4, 7, 11, 14, 22, 29];
+const SPACE = [0, 4, 8, 12, 16, 24, 32];
 const LINE = 1;
 const CHAPTER_H = SPACE[5];
 const OVERVIEW_H = CHAPTER_H + SPACE[6];
@@ -38,26 +34,26 @@ const AXIS_TEXT_Y = AXIS_H / 2 + 5;
 const MINI_BOTTOM = OVERVIEW_H - LINE;
 const MINI_HEIGHT = MINI_BOTTOM - CHAPTER_H - SPACE[2];
 const CHROME_H = AXIS_H + OVERVIEW_H;
-const BAND_H = 27;
+const BAND_H = 30;
 const PLOT_EDGE_PAD = 5;
 
 const ZOOM_MIN_PX_YEAR = 2;
 const ZOOM_MAX_PX_YEAR = 50000;
 const ROW_MIN_H = 0.0001;
-const ROW_MAX_H = 29;
+const ROW_MAX_H = 32;
 const DENSE_ROW_H = 1;
 const DENSE_MAX_STACK = 16;
-const LABEL_MIN_ROW_H = 10;
-const TICK_SPACING_PX = 81;
+const LABEL_MIN_ROW_H = 11;
+const TICK_SPACING_PX = 90;
 
 const PLOT_MAX_H = 15000000;
 const CANVAS_MAX_SIDE = 16000;
 const DRAW_MARGIN = 100;
 
 const CAPTURE_SIZE = 4;
-const CAPTURE_HIT_RADIUS = 18;
-const CAPTURE_MIN_GAP = 7;
-const CAPTURE_MIN_ROW_H = 13;
+const CAPTURE_HIT_RADIUS = 20;
+const CAPTURE_MIN_GAP = 8;
+const CAPTURE_MIN_ROW_H = 14;
 const CAPTURE_ZOOM_MIN_PX_YEAR = 120;
 
 const ERAS = [
@@ -266,7 +262,7 @@ const TOP_ERAS = ERAS.filter((era) => era.zoom === 0)
 const SCOPES = [
   { id: "root", label: "Main site", hint: "The site itself, like example.com" },
   { id: "hosts", label: "Subdomains", hint: "Sections of a site, like blog.example.com" },
-  { id: "deep", label: "Web pages", hint: "Single web pages, like example.com/about" },
+  { id: "deep", label: "Pages", hint: "Single pages, like example.com/about" },
 ];
 
 const EMPTY_MESSAGE =
@@ -367,7 +363,7 @@ const hexToRgb = (hex) => {
   return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
 };
 const SANS = getComputedStyle(document.body).fontFamily;
-const FONT_SM = `${getComputedStyle(document.documentElement).getPropertyValue("--size-small").trim() || "12px"} ${SANS}`;
+const FONT_SM = `${getComputedStyle(document.documentElement).getPropertyValue("--size-small").trim() || "13.5px"} ${SANS}`;
 let FG = "";
 let BG = "";
 let GREEN = "";
@@ -401,6 +397,7 @@ applyTheme();
 
 const ICON_PATHS = {
   close: '<path d="m12 4-8 8m0-8 8 8"/>',
+  arrow: '<path d="M5.5 4.5h6v6m-7 1 7-7"/>',
   back: '<path d="M10 3.5 5.5 8l4.5 4.5"/>',
   forward: '<path d="M6 3.5 10.5 8 6 12.5"/>',
   reload: '<path d="M13.78 2.23v3.15h-3.15m3.15 2.62A5.78 5.78 0 1 1 8 2.23c1.62 0 3.45.29 5.78 3.15"/>',
@@ -636,24 +633,12 @@ const archiveParts = (name) => {
 };
 
 const registryIds = () => {
-  const json = (url) =>
-    fetch(url).then((res) => {
+  registryIdsPromise ??= fetch(REGISTRY_API)
+    .then((res) => {
       if (!res.ok) throw new Error(`registry listing responded ${res.status}`);
       return res.json();
-    });
-  registryIdsPromise ??= json(REGISTRY_LIST)
-    .then((list) => [
-      ...new Set(
-        list.files
-          .map((f) => /^\/registry\/([^/]+)\//.exec(f.name)?.[1])
-          .filter(Boolean)
-      ),
-    ])
-    .catch(() =>
-      json(REGISTRY_API).then((entries) =>
-        entries.filter((e) => e.type === "dir").map((e) => e.name)
-      )
-    )
+    })
+    .then((entries) => entries.filter((e) => e.type === "dir").map((e) => e.name))
     .catch((err) => {
       console.warn("Could not list the web-archive.txt registry:", err);
       return [];
@@ -688,8 +673,7 @@ const fetchDescriptor = (id) => {
       id,
       (saved !== null
         ? Promise.resolve(saved)
-        : fetch(`${REGISTRY_CDN}/${id}/web-archive.txt`)
-            .catch(() => fetch(`${REGISTRY_BASE}/${id}/web-archive.txt`))
+        : fetch(`${REGISTRY_BASE}/${id}/web-archive.txt`)
             .then((res) => {
               if (!res.ok) throw new Error(res.status);
               return res.text();
@@ -1853,6 +1837,10 @@ self.onmessage = async (event) => {
   };
 
   return {
+    cancel: () => {
+      worker?.terminate();
+      worker = null;
+    },
     isPlutoFile,
     isRegistryFile,
     registryFiles,
@@ -1918,28 +1906,64 @@ let ingestId = 0;
 let pendingData = null;
 let mementoStore = null;
 
-const loadingMessage = document.createElement("div");
-loadingMessage.id = "loading-message";
-loadingMessage.setAttribute("aria-live", "polite");
-$("workspace").appendChild(loadingMessage);
+const loadingName = $("loading-name");
+const loadingBar = $("loading-bar");
+const loadingMsg = $("loading-msg");
 document.body.classList.add("no-data");
 
-let loadingText = "";
+let loadingText = "Loading…";
 let loadingPct = -1;
+let loadingHook = null;
+
+const fmtDur = (s) => s < 60 ? Math.max(1, Math.round(s)) + "s" : Math.floor(s / 60) + "m " + Math.round(s % 60) + "s";
+
+let loadingStart = 0;
 
 const setProgress = (label, progress) => {
   if (!label) {
     loadingText = "";
     loadingPct = -1;
+    loadingStart = 0;
   } else {
+    if (!loadingStart) loadingStart = performance.now();
     if (progress != null)
       loadingPct = Math.max(loadingPct, Math.round(progress * 100));
-    loadingText = `Initialising…${loadingPct >= 0 ? ` ${loadingPct}%` : ""}`;
+    loadingText = `Loading…${loadingPct >= 0 ? ` ${loadingPct}%` : ""}`;
   }
   document.body.classList.toggle("loading", Boolean(label));
-  loadingMessage.textContent = loadingText;
+  loadingHook?.();
+  if (loadingPct < 0) {
+    loadingMsg.innerHTML = '<span class="dots">Loading</span>';
+    loadingBar.classList.add("indet");
+    loadingBar.firstElementChild.style.width = "";
+  } else {
+    const f = loadingPct / 100;
+    const el = (performance.now() - loadingStart) / 1000;
+    const eta = f > 0.03 && el > 2 ? ` · Estimated time ${fmtDur(el / f - el)}` : "";
+    loadingMsg.textContent = `Loading ${loadingPct}%${eta}`;
+    loadingBar.classList.remove("indet");
+    loadingBar.firstElementChild.style.width = `${loadingPct}%`;
+  }
   updateSearchPlaceholder();
 };
+
+$("cancel-loading-button").addEventListener("click", () => {
+  ingestId++;
+  Pluto.cancel();
+  setProgress(null);
+  if (hosts.length) {
+    document.body.classList.remove("no-data");
+    refresh();
+  }
+  updateSearchPlaceholder();
+});
+
+const requestName = (request) =>
+  request.kind === "file"
+    ? request.file.name
+    : request.kind === "folder"
+      ? request.entries[0]?.path.split("/")[0]
+      : DEFAULT_DATA_DIR.split("/").filter(Boolean).pop();
 
 const LOCKED_CONTROLS = ".app-header .picker__button, #url-search";
 
@@ -1995,6 +2019,7 @@ const ingest = async (
   { upload = false, registry: extra = [] } = {}
 ) => {
   const id = ++ingestId;
+  loadingName.textContent = requestName(request) || "Strata";
   const registry = Pluto.registryFiles(request.entries || extra);
   let shown = false;
   let recognised = false;
@@ -2482,7 +2507,7 @@ const expandCount = (host) =>
 const updateIsolationNotice = () => {
   isolationNotice.hidden = !isolatedHost;
   if (!isolatedHost) return;
-  isolationNotice.innerHTML = `<span class="item-title">${esc(isolatedHost)} · ${hosts.length.toLocaleString()} URLs</span><button type="button" class="btn small"><span>← All hosts</span></button>`;
+  isolationNotice.innerHTML = `<span class="item-title">${esc(isolatedHost)} · ${hosts.length.toLocaleString()} URLs</span><button type="button" class="btn small"><span>All hosts</span>${icon("forward")}</button>`;
 };
 
 const showData = (data) => {
@@ -2642,6 +2667,7 @@ const computeVisible = () => {
 const refresh = () => {
   if (playingIntro) stopIntro();
   hideHover();
+  selectionVersion++;
   computeVisible();
   if (fitCount && visible.length !== fitCount) {
     fitCount = visible.length;
@@ -2836,6 +2862,23 @@ const chartSegments = (host) =>
   selectedArchives.size === allArchives.length
     ? segmentsOf(host)
     : segmentsOf(host).filter((seg) => selectedArchives.has(seg.archive));
+
+let selectionVersion = 0;
+
+const selectedSpan = (host) => {
+  if (selectedArchives.size === allArchives.length) return host;
+  if (host.spanVersion !== selectionVersion) {
+    let first = Infinity;
+    let last = -Infinity;
+    for (const seg of chartSegments(host)) {
+      if (seg.firstMs < first) first = seg.firstMs;
+      if (seg.lastMs > last) last = seg.lastMs;
+    }
+    host.span = first <= last ? { firstMs: first, lastMs: last } : host;
+    host.spanVersion = selectionVersion;
+  }
+  return host.span;
+};
 
 const mementoAt = (seg, k) => {
   const { overrideAt, overrideUrl, changed } = mementoStore;
@@ -3466,10 +3509,13 @@ const renderBandLabels = () => {
     .join("");
 };
 
+const CHEV_PATH = new Path2D("M12.5 5.75 8 10.25l-4.5-4.5");
+
 const drawHostRow = (row) => {
   const { host, y, h: rowH } = row;
-  const startX = dateToX(host.firstMs);
-  const fullEndX = dateToX(host.lastMs);
+  const span = selectedSpan(host);
+  const startX = dateToX(span.firstMs);
+  const fullEndX = dateToX(span.lastMs);
   const endX = Math.max(
     startX + 1.5,
     playingIntro && introClipX !== null
@@ -3598,8 +3644,8 @@ const drawHostRow = (row) => {
 
   const more = expandCount(host);
   if (more > 1) {
-    const text = `↓ ${more.toLocaleString()} URLs`;
-    const w = plotCtx.measureText(text).width + 14;
+    const text = `${more.toLocaleString()} URLs`;
+    const w = plotCtx.measureText(text).width + 14 + 14;
     const x = Math.max(
       viewport.scrollLeft + 8,
       Math.min(afterX - 2, viewport.scrollLeft + viewport.clientWidth - w - 8)
@@ -3613,6 +3659,15 @@ const drawHostRow = (row) => {
     plotCtx.stroke();
     plotCtx.fillStyle = ink(0.95);
     plotCtx.fillText(text, x + 7, y + 4);
+    plotCtx.save();
+    plotCtx.translate(x + w - 7 - 14, y - 7);
+    plotCtx.scale(14 / 16, 14 / 16);
+    plotCtx.strokeStyle = ink(0.95);
+    plotCtx.lineWidth = 1.25;
+    plotCtx.lineCap = "round";
+    plotCtx.lineJoin = "round";
+    plotCtx.stroke(CHEV_PATH);
+    plotCtx.restore();
     row.expand = { x0: x, x1: x + w, host: hostnameOf(host) };
   }
 };
@@ -4053,15 +4108,17 @@ const drawRuler = (slider, frac) => {
   const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
+  const idle = document.body.classList.contains("loading");
   const hx = 1 + frac * (w - 2);
   const step = 5;
   for (let x = 1, i = 0; x < w; x += step, i++) {
     const major = i % 5 === 0;
-    const swell = Math.exp(-(((x - hx) / 26) ** 2));
+    const swell = idle ? 0 : Math.exp(-(((x - hx) / 26) ** 2));
     const len = (major ? 9 : 5) + swell * (major ? 9 : 11);
-    ctx.fillStyle = x <= hx ? ink(0.85) : ink(major ? 0.3 : 0.18);
+    ctx.fillStyle = !idle && x <= hx ? ink(0.85) : ink(major ? 0.3 : 0.18);
     ctx.fillRect(Math.round(x), (h - len) / 2, 1, len);
   }
+  if (idle) return;
   ctx.fillStyle = ink(1);
   ctx.fillRect(Math.round(hx) - 1, 4, 2, h - 8);
 };
@@ -4086,6 +4143,11 @@ const syncSliders = () => {
   drawRuler(rowSlider, clamp(rowFrac, 0, 1));
   $("time-value").textContent = fmtSpan(viewport.clientWidth / pxPerYear);
   $("row-value").textContent = `×${rowBias.toFixed(1)}`;
+};
+
+loadingHook = () => {
+  sliderKey = "";
+  syncSliders();
 };
 
 const centreAnchor = () => {
@@ -4246,6 +4308,9 @@ const hideHover = () => {
     redrawOverview();
   }
   popover.style.display = "none";
+  cardHost = null;
+  cardSettleOn = false;
+  clearTimeout(cardSettle);
   captureHighlight.style.display = "none";
   timeGuide.hidden = true;
   setAxisCursor(null);
@@ -4348,6 +4413,7 @@ window.addEventListener("mouseup", (e) => {
 viewport.addEventListener("scroll", () => setHoverRow(null, true), { passive: true });
 
 const onPlotHover = (e) => {
+  if (document.body.classList.contains("loading")) return;
   if (dragging || overviewDrag || e.target.closest("#timeline-overview")) {
     viewport.classList.remove("expandable", "over-capture");
     return hideHover();
@@ -4657,6 +4723,8 @@ let cardTimer = 0;
 let cardSettle = 0;
 let cardPointer = null;
 
+let cardSettleOn = false;
+
 const showCard = ({ kind, host, insights, right, f, reading, facts, archives = "" }, clientX, clientY) => {
   let card = popover.querySelector(".popover__card");
   const fresh = !card;
@@ -4667,6 +4735,7 @@ const showCard = ({ kind, host, insights, right, f, reading, facts, archives = "
     cardHost = cardKind = null;
   }
   const morph = !fresh && cardKind !== kind;
+  const same = !fresh && !morph && cardHost === host;
   const h0 = card.offsetHeight;
   const put = (el, value, html) => {
     if (el._v === value) return;
@@ -4695,14 +4764,19 @@ const showCard = ({ kind, host, insights, right, f, reading, facts, archives = "
     card.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: 220, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
   placePopover(clientX, clientY);
   cardPointer = [clientX, clientY];
+  if (same && (card.classList.contains("settled") || cardSettleOn)) return;
   card.classList.remove("settled");
   clearTimeout(cardSettle);
-  if (archives)
+  cardSettleOn = false;
+  if (archives) {
+    cardSettleOn = true;
     cardSettle = setTimeout(() => {
+      cardSettleOn = false;
       if (popover.style.display === "none") return;
       card.classList.add("settled");
       setTimeout(() => cardPointer && placePopover(...cardPointer), 260);
     }, 450);
+  }
 };
 
 const showHostPopover = (host, clientX, clientY, atMs) => {
@@ -4943,7 +5017,7 @@ function marquee(el) {
   el.classList.add("scrolling");
   el.innerHTML = `<span class="marquee"><span>${orig}</span><span aria-hidden="true">${orig}</span></span>`;
   const move = el.firstElementChild.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-(w + gap)}px)` }], { duration: (w + gap) / 40 * 1000, delay: 500, iterations: Infinity });
-  const fade = el.animate([{ "--fade-l": "0px" }, { "--fade-l": "14px" }], { duration: 200, delay: 500, fill: "forwards" });
+  const fade = el.animate([{ "--fade-l": "0px" }, { "--fade-l": "16px" }], { duration: 200, delay: 500, fill: "forwards" });
   return () => { move.cancel(); fade.cancel(); el.classList.remove("scrolling"); if (el.querySelector(".marquee")) el.innerHTML = orig; };
 }
 
@@ -5153,7 +5227,7 @@ document.addEventListener("click", (e) => {
 
 /* ------------------- Chart views ------------------- */
 
-const CHART_FONT_SM = `${cssToken("--size-small") || "12px"} ${SANS}`;
+const CHART_FONT_SM = `${cssToken("--size-small") || "13.5px"} ${SANS}`;
 const CHART_FONT_MD = CHART_FONT_SM;
 const CHART_GUTTER = SPACE[3];
 const CHART_LEFT = SPACE[6] * 2;
