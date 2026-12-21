@@ -2,207 +2,209 @@
 <html lang="en-GB">
 
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>Strata • Overbrowsing</title>
-  <meta name="description" content="Exploring the web of yesterday, today and tomorrow.">
-  <meta property="og:title" content="Overbrowsing">
-  <meta property="og:description" content="Exploring the web of yesterday, today and tomorrow.">
-  <meta property="og:image" content="https://overbrowsing.com/assets/media/card.webp">
+  <title>Strata — Overbrowsing</title>
+  <meta name="description" content="Overbrowsing. Exploring the web of yesterday, today and tomorrow.">
+  <meta property="og:title" content="Strata — Overbrowsing">
+  <meta property="og:description" content="Overbrowsing. Exploring the web of yesterday, today and tomorrow.">
+  <meta property="og:image" content="https://overbrowsing.com/assets/media/images/card.gif">
   <meta property="og:url" content="https://overbrowsing.com">
-  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+<script>if (window.self !== window.top) document.documentElement.classList.add("embedded");</script>
 </head>
 
-<body>
-  <header>
-    <nav>
-      <ul>
-        <li><a href="https://overbrowsing.com">Overbrowsing</a></li>
-        <li>Strata</li>
-      </ul>
-    </nav>
-    <div>
-      <select id="sort" hidden>
+<body class="no-data">
+
+<div id="app" class="app">
+  <header class="app-header">
+    <div class="app-header__identity">
+      <span class="app-header__brand">Strata</span>
+        <div class="picker" id="import-picker">
+          <button type="button" class="btn reveal picker__button" data-tip="Import" id="upload-button" aria-haspopup="menu" aria-controls="import-menu" aria-label="Import"><svg data-icon="upload"></svg><span class="reveal__label"><span>Import</span></span></button>
+          <div class="menu picker__menu" id="import-menu" role="menu" hidden>
+            <div class="menu-list">
+              <button type="button" class="menu-option hub-row" id="import-folder-button" role="menuitem"><span class="hub-logo hub-tile"><svg data-icon="folder"></svg></span><span class="hub-text"><span class="menu-label">Open folder</span><small>The folder Pluto made</small></span><i class="chev right hub-go"></i></button>
+              <button type="button" class="menu-option hub-row" id="import-files-button" role="menuitem"><span class="hub-logo hub-tile"><svg data-icon="file"></svg></span><span class="hub-text"><span class="menu-label">Open files</span><small>Files from a Pluto run</small></span><i class="chev right hub-go"></i></button>
+              <hr class="hub-rule">
+              <a class="menu-option hub-row" id="import-pluto-link" href="https://github.com/overbrowsing/pluto" target="_blank" rel="noopener" role="menuitem"><span class="hub-logo hub-tile"><svg data-icon="link"></svg></span><span class="hub-text"><span class="menu-label">Run Pluto first</span><small>It makes the data Strata reads</small></span><i class="chev right hub-go"></i></a>
+            </div>
+          </div>
+        </div>
+    </div>
+    <div class="app-header__flow">
+      <div class="zoom-controls" id="timeline-nav">
+          <label class="nav__slider" data-tip="Time scale · 0 to reset"><span class="nav__track"><canvas class="nav__ticks"></canvas><input type="range" id="time-slider" min="0" max="1000" value="0" aria-label="Time zoom"></span><output class="nav__value" id="time-value"></output></label>
+          <label class="nav__slider" data-tip="Row height · 0 to reset"><span class="nav__track"><canvas class="nav__ticks"></canvas><input type="range" id="row-slider" min="-1000" max="1000" value="0" aria-label="Row height"></span><output class="nav__value" id="row-value"></output></label>
+        </div>
+    </div>
+    <div class="app-header__actions">
+      <select id="sort-select" hidden>
         <option value="date">Sort: Chronological</option>
         <option value="nested">Sort: Nested</option>
         <option value="life">Sort: Lifespan</option>
         <option value="captures">Sort: Captures</option>
       </select>
-      <div class="dropdown" id="view">
-        <button class="button" id="view-trigger" type="button"><span>View: Timeline (chronological)</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v12.17l5.59-5.58L20 12l-8 8-8-8 1.41-1.41L11 16.17z" /></svg></button>
-        <div class="panel" id="view-panel" hidden>
-          <div class="list">
-            <label class="item selected"><input type="radio" name="view" value="timeline-date" checked><span>Timeline (chronological)</span></label>
-            <label class="item"><input type="radio" name="view" value="timeline-nested"><span>Timeline (nested)</span></label>
-            <label class="item"><input type="radio" name="view" value="timeline-life"><span>Timeline (lifespan)</span></label>
-            <label class="item"><input type="radio" name="view" value="timeline-captures"><span>Timeline (captures)</span></label>
-            <label class="item"><input type="radio" name="view" value="survival"><span>Survival curves (Kaplan-Meier)</span></label>
-            <label class="item"><input type="radio" name="view" value="ridgeline"><span>Era ridgeline</span></label>
-            <label class="item"><input type="radio" name="view" value="growth"><span>Born vs died</span></label>
-            <label class="item"><input type="radio" name="view" value="agepyramid"><span>Age pyramid</span></label>
+      <div class="picker" id="view-picker">
+        <button type="button" class="btn reveal picker__button" data-tip="View" id="view-button" aria-haspopup="menu" aria-controls="view-menu"><svg data-icon="view"></svg><span class="reveal__label"><span>View</span></span></button>
+        <div class="menu picker__menu" id="view-menu" role="menu" hidden>
+          <div class="menu-list">
+            <label class="menu-option on"><input type="radio" name="view" value="timeline-date" checked><span class="menu-label"><span>Timeline</span><small>Every URI, first capture to last</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="survival"><span class="menu-label"><span>Lifelines</span><small>How long URIs stay archived</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="growth"><span class="menu-label"><span>Pulse</span><small>URIs born and gone, month by month</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="archiveheat"><span class="menu-label"><span>Blaze</span><small>Each archive's activity over time</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="spiral"><span class="menu-label"><span>Vortex</span><small>Time wound into a spiral</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="orbit"><span class="menu-label"><span>Orbit</span><small>Years circling today</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="arcs"><span class="menu-label"><span>Arcs</span><small>Web archives that hold the same URIs</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="river"><span class="menu-label"><span>River</span><small>URIs flowing between eras</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="dial"><span class="menu-label"><span>Dial</span><small>When each web archive crawls in a day</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="quilt"><span class="menu-label"><span>Quilt</span><small>Every day of every year</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="cadence"><span class="menu-label"><span>Cadence</span><small>How often web archives come back</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="relay"><span class="menu-label"><span>Relay</span><small>URIs handed on between web archives</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="loom"><span class="menu-label"><span>Loom</span><small>URIs pulled between their web archives</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="family"><span class="menu-label"><span>Family</span><small>Subdomains grown into a family tree</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="core"><span class="menu-label"><span>Core</span><small>Web archives drilled through time</small></span></label>
+            <label class="menu-option"><input type="radio" name="view" value="sky"><span class="menu-label"><span>Cosmos</span><small>Every URI as a star</small></span></label>
           </div>
         </div>
       </div>
-      <div class="dropdown" id="archives">
-        <button class="button" id="archives-trigger" type="button"><span>Archives: All</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v12.17l5.59-5.58L20 12l-8 8-8-8 1.41-1.41L11 16.17z" /></svg></button>
-        <div class="panel" id="archives-panel" hidden>
-          <div class="actions">
-            <button class="link" id="archives-all" type="button">All</button>
-            <button class="link" id="archives-none" type="button">None</button>
-            <span class="layout">
-              <button class="link" id="archives-merged" type="button" aria-pressed="true">Merged</button>
-              <button class="link" id="archives-separate" type="button" aria-pressed="false">Separate</button>
+      <div class="picker" id="sort-picker">
+        <button type="button" class="btn reveal picker__button" data-tip="Sort" id="sort-button" aria-haspopup="menu" aria-controls="sort-menu"><svg data-icon="sort"></svg><span class="reveal__label"><span>Sort</span></span></button>
+        <div class="menu picker__menu" id="sort-menu" role="menu" hidden>
+          <div class="menu-list">
+            <label class="menu-option on"><input type="radio" name="sort" value="date" checked><span class="menu-label"><span>Chronological</span><small>Oldest first</small></span></label>
+            <label class="menu-option"><input type="radio" name="sort" value="nested"><span class="menu-label"><span>Nested</span><small>Subdomains under their parent</small></span></label>
+            <label class="menu-option"><input type="radio" name="sort" value="life"><span class="menu-label"><span>Lifespan</span><small>Longest archived first</small></span></label>
+            <label class="menu-option"><input type="radio" name="sort" value="captures"><span class="menu-label"><span>Captures</span><small>Most captured first</small></span></label>
+          </div>
+        </div>
+      </div>
+      <div class="picker" id="archives-picker">
+        <button type="button" class="btn reveal picker__button" data-tip="Web archives" id="archives-button" aria-haspopup="menu" aria-controls="archives-menu"><svg data-icon="archive"></svg><span class="reveal__label"><span>Web archives</span></span></button>
+        <div class="menu picker__menu" id="archives-menu" role="menu" hidden>
+          <div class="menu-bar">
+            <button type="button" class="text-btn" id="archives-all-button">All</button>
+            <button type="button" class="text-btn" id="archives-none-button">None</button>
+            <span class="menu-bar__layout">
+              <button type="button" class="text-btn" id="archives-merged-button" aria-pressed="true">Merged</button>
+              <button type="button" class="text-btn" id="archives-separate-button" aria-pressed="false">Separate</button>
             </span>
           </div>
-          <div class="list" id="archives-list"></div>
+          <div class="menu-list" id="archives-list"></div>
         </div>
       </div>
-      <div class="dropdown" id="scopes">
-        <button class="button" id="scopes-trigger" type="button"><span>URLs: All</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v12.17l5.59-5.58L20 12l-8 8-8-8 1.41-1.41L11 16.17z" /></svg></button>
-        <div class="panel" id="scopes-panel" hidden>
-          <div class="list" id="scopes-list"></div>
+      <div class="picker" id="scopes-picker">
+        <button type="button" class="btn reveal picker__button" data-tip="Filter" id="scopes-button" aria-haspopup="menu" aria-controls="scopes-menu"><svg data-icon="filter"></svg><span class="reveal__label"><span>Filter</span></span></button>
+        <div class="menu picker__menu" id="scopes-menu" role="menu" hidden>
+          <div class="menu-list" id="scopes-list"></div>
         </div>
       </div>
-      <input id="search" type="search" placeholder="Search" aria-label="Search URLs">
-      <button class="button" id="upload" type="button" title="Choose Pluto's results folder, or drop it anywhere on the page">Upload data</button>
-      <input id="folder-input" type="file" webkitdirectory directory multiple hidden>
+      <span class="search-field"><input type="search" id="url-search" placeholder="Search" aria-label="Search URIs"><svg class="search-icon" data-icon="inspect"></svg></span>
+      <input type="file" id="folder-input" webkitdirectory directory multiple hidden>
+      <input type="file" id="files-input" multiple hidden>
     </div>
   </header>
 
-  <main>
-    <div id="viewport">
-      <div id="surface">
-        <div id="overview"><canvas id="overview-canvas"></canvas></div>
-        <div id="plot">
-          <canvas id="plot-canvas"></canvas>
-          <div id="bands"></div>
+  <main class="workspace" id="workspace">
+    <div class="timeline" id="timeline-viewport">
+      <div class="timeline__surface" id="timeline-surface">
+        <div class="timeline__overview" id="timeline-overview"><canvas id="timeline-overview-canvas"></canvas></div>
+        <div class="timeline__plot" id="timeline-plot">
+          <canvas id="timeline-plot-canvas"></canvas>
+          <div class="timeline__bands" id="timeline-bands"></div>
         </div>
-        <div id="axis"><canvas id="axis-canvas"></canvas></div>
+        <div class="timeline__axis" id="timeline-axis"><canvas id="timeline-axis-canvas"></canvas></div>
       </div>
     </div>
-    <section class="view" id="ridgeline" hidden>
-      <canvas id="ridgeline-canvas"></canvas>
-    </section>
-    <section class="view" id="growth" hidden>
+    <section class="chart-view" id="growth-view" hidden>
       <canvas id="growth-canvas"></canvas>
     </section>
-    <section class="view" id="survival" hidden>
+    <section class="chart-view" id="survival-view" hidden>
       <canvas id="survival-canvas"></canvas>
     </section>
-    <section class="view" id="age" hidden>
-      <canvas id="age-canvas"></canvas>
+    <section class="chart-view" id="archive-heat-view" hidden>
+      <canvas id="archive-heat-canvas"></canvas>
+    </section>
+    <section class="chart-view" id="spiral-view" hidden>
+      <canvas id="spiral-canvas"></canvas>
+    </section>
+    <section class="chart-view" id="core-view" hidden>
+      <canvas id="core-canvas"></canvas>
+    </section>
+    <section class="chart-view" id="sky-view" hidden>
+      <canvas id="sky-canvas"></canvas>
+    </section>
+    <section class="chart-view" id="orbit-view" hidden>
+      <canvas id="orbit-canvas"></canvas>
+    </section>
+    <section class="chart-view" id="arcs-view" hidden>
+      <canvas id="arcs-canvas"></canvas>
+    </section>
+    <section class="chart-view" id="river-view" hidden>
+      <canvas id="river-canvas"></canvas>
+    </section>
+    <section class="chart-view" id="dial-view" hidden>
+      <canvas id="dial-canvas"></canvas>
+    </section>
+    <section class="chart-view" id="quilt-view" hidden>
+      <canvas id="quilt-canvas"></canvas>
+    </section>
+    <section class="chart-view" id="cadence-view" hidden>
+      <canvas id="cadence-canvas"></canvas>
+    </section>
+    <section class="chart-view" id="relay-view" hidden>
+      <canvas id="relay-canvas"></canvas>
+    </section>
+    <section class="chart-view" id="loom-view" hidden>
+      <canvas id="loom-canvas"></canvas>
+    </section>
+    <section class="chart-view" id="family-view" hidden>
+      <canvas id="family-canvas"></canvas>
     </section>
   </main>
 
-  <div class="panel" id="placard"></div>
-  <div id="dot-highlight"></div>
-  <div id="drop-hint" hidden><span>Drop Pluto's results folder to load it</span></div>
-
-  <div class="overlay" id="about" hidden>
-    <div class="panel">
-      <div class="bar">
-        <h2>About</h2>
-        <button class="close" id="about-close" type="button" title="Close (Esc)" aria-label="Close">✕</button>
-      </div>
-      <div class="body">
-        <div class="intro">
-          <h1>Welcome to Strata</h1>
-          <p>The web is ephemeral: webpages change, are superseded and vanish. Web archives have kept copies since 1996, but their records are scattered across institutions and frequently read one webpage at a time.</p>
-          <p>Strata brings these records together, laying down the archived history of each URL as a layer, or stratum, on a single timeline. Sort the layers, switch to charts of survival and growth, filter by web archive or type of URL, or search for a single address.</p>
-          <p>The demo explores The University of Edinburgh's web estate (ed.ac.uk): 6,152 top-level and host pages from 25 web archives, gathered in November 2026. <a href="https://blogs.ed.ac.uk/digipres/2026/10/12/strata/" target="_blank" rel="noopener" exclude>Read more</a></p>
-        </div>
-        <section>
-          <h3>Reading the timeline</h3>
-          <svg class="legend" viewBox="0 0 848 62" role="img" aria-label="Example timeline line: one URL from its first capture to its last, with capture dots, a green extension for a URL still live when the data was collected, and an end dot that opens the live site.">
-          <line class="axis" x1="0" y1="40" x2="848" y2="40" />
-          <line class="axis" x1="99.2" y1="40" x2="99.2" y2="44" /><text class="tick" x="99.2" y="57">2000</text>
-          <line class="axis" x1="205.6" y1="40" x2="205.6" y2="44" /><text class="tick" x="205.6" y="57">2005</text>
-          <line class="axis" x1="312.1" y1="40" x2="312.1" y2="44" /><text class="tick" x="312.1" y="57">2010</text>
-          <line class="axis" x1="418.5" y1="40" x2="418.5" y2="44" /><text class="tick" x="418.5" y="57">2015</text>
-          <line class="axis" x1="525.0" y1="40" x2="525.0" y2="44" /><text class="tick" x="525.0" y="57">2020</text>
-          <line class="axis" x1="631.4" y1="40" x2="631.4" y2="44" /><text class="tick" x="631.4" y="57">2025</text>
-          <path class="segment" data-tip="One web address, from its first archived copy to its last" d="M56.6 12.5H546.3V23.5H56.6A5.5 5.5 0 0 1 56.6 12.5Z" />
-          <path class="extend" data-tip="Still online when the data was collected. Press L to hide" d="M546.3 12.5H665.5A5.5 5.5 0 0 1 665.5 23.5H546.3Z" />
-          <g data-tip="An archived copy in which the page had changed. Click to open it"><circle class="ring" cx="56.6" cy="18" r="5" /><circle class="point" cx="56.6" cy="18" r="4" /></g>
-          <g data-tip="An archived copy identical to the one before. Click to open it"><circle class="ring hit" cx="120.5" cy="18" r="5" /><circle class="point same" cx="120.5" cy="18" r="2.5" /></g>
-          <g data-tip="An archived copy identical to the one before. Click to open it"><circle class="ring hit" cx="195.0" cy="18" r="5" /><circle class="point same" cx="195.0" cy="18" r="2.5" /></g>
-          <g data-tip="An archived copy in which the page had changed. Click to open it"><circle class="ring" cx="269.5" cy="18" r="5" /><circle class="point" cx="269.5" cy="18" r="4" /></g>
-          <g data-tip="An archived copy identical to the one before. Click to open it"><circle class="ring hit" cx="354.6" cy="18" r="5" /><circle class="point same" cx="354.6" cy="18" r="2.5" /></g>
-          <g data-tip="An archived copy in which the page had changed. Click to open it"><circle class="ring" cx="439.8" cy="18" r="5" /><circle class="point" cx="439.8" cy="18" r="4" /></g>
-          <g data-tip="An archived copy identical to the one before. Click to open it"><circle class="ring hit" cx="546.3" cy="18" r="5" /><circle class="point same" cx="546.3" cy="18" r="2.5" /></g>
-          <g data-tip="The live page. Click to open it"><circle class="ring" cx="665.5" cy="18" r="5" /><circle class="point" cx="665.5" cy="18" r="4" /></g>
-          <text class="label" x="686" y="22" data-tip="The web address. A green dot means it is still online">ed.ac.uk</text>
-          <circle class="live" cx="740" cy="18" r="2.5" data-tip="The web address. A green dot means it is still online" />
-          <g class="more" data-tip="The number of pages on this website. Click to show them all; large collections load home pages first"><rect x="752" y="10" width="88" height="16" rx="8" /><text x="760" y="22">↓ 1,204 URLs</text></g>
-          </svg>
-          <p class="legend-tip" id="legend-tip">Hover over each part of the line</p>
-          <p class="note">Navigation controls are listed under Controls, at the bottom right of the page.</p>
-        </section>
-        <section>
-          <h3>Explore your own data</h3>
-          <ol>
-            <li><span>Run <a href="https://github.com/overbrowsing/pluto" target="_blank" rel="noopener" exclude>Pluto</a> on a domain or a list of URLs to gather their archived history</span></li>
-            <li><span>Click <b>Upload data</b> and choose Pluto's results folder, or drag it onto this page</span></li>
-          </ol>
-          <p class="note">Your data stays in your browser. Nothing is sent to a server.</p>
-        </section>
-      </div>
-    </div>
-  </div>
-
-  <div class="overlay" id="report" hidden>
-    <div class="panel">
-      <div class="bar">
-        <h2>Report</h2>
-        <button class="close" id="report-close" type="button" title="Close (Esc)" aria-label="Close">✕</button>
-      </div>
-      <div class="body" id="report-body"></div>
-    </div>
-  </div>
-
-  <div id="viewer" hidden>
-    <div class="panel">
-      <div class="bar">
-        <div>
-          <h2 id="viewer-host"></h2>
-          <span class="tag" id="viewer-archive"></span>
-          <span id="viewer-date"></span>
-        </div>
-        <div>
-          <span id="viewer-count"></span>
-          <button class="button compact" id="viewer-prev" type="button" title="Previous capture (←)">← Prev</button>
-          <button class="button compact" id="viewer-next" type="button" title="Next capture (→)">Next →</button>
-          <a class="button compact" id="viewer-external" target="_blank" rel="noopener">Open in new tab ↗</a>
-          <button class="close" id="viewer-close" type="button" title="Close (Esc)" aria-label="Close">✕</button>
-        </div>
-      </div>
-      <div class="body">
-        <iframe id="viewer-frame" title="Archived capture" referrerpolicy="no-referrer"></iframe>
-        <div id="viewer-status"></div>
-      </div>
-    </div>
-  </div>
-
-  <footer>
-    <span>© Overbrowsing <span id="year"></span></span>
-    <nav>
-      <ul>
-        <li><button class="link" id="about-trigger" type="button">About</button></li>
-        <li><button class="link" id="report-trigger" type="button">Report</button></li>
-        <li id="shortcuts">
-          <span class="link" tabindex="0">Controls</span>
-          <div class="panel" id="shortcuts-panel"></div>
-        </li>
-      </ul>
-    </nav>
+  <footer class="foot status">
+    <span class="foot-credit"><a class="foot-link" href="https://overbrowsing.com" target="_blank" rel="noopener">© Overbrowsing <span data-year>2026</span></a></span>
+    <span class="foot-facts" id="archive-summary"></span>
+    <span class="foot-end"><a class="foot-link" href="https://github.com/overbrowsing/strata" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
+</div>
 
-  <div id="mobile-notice">
-    <p>Strata is a desktop experience.<br>Please open this webpage on a larger screen.</p>
+<div class="popover" id="timeline-popover"></div>
+<div class="time-guide" id="time-guide" hidden></div>
+<div id="capture-highlight"></div>
+<div class="drop-hint" id="drop-hint" hidden><span class="drop-title">Drop The folder Pluto made to load it</span></div>
+
+<div class="dialog-backdrop viewer" id="viewer-dialog" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="viewer-host">
+    <div class="dialog__head">
+      <div class="seg viewer__navigation" role="group" aria-label="Captures">
+        <button type="button" id="viewer-prev-button" data-tip="Previous capture · ←" aria-label="Previous capture"><svg data-icon="back"></svg></button>
+        <button type="button" id="viewer-next-button" data-tip="Next capture · →" aria-label="Next capture"><svg data-icon="forward"></svg></button>
+        <button type="button" id="viewer-reload-button" data-tip="Reload" aria-label="Reload"><svg data-icon="reload"></svg></button>
+      </div>
+      <div class="viewer__address">
+        <span class="viewer__meta viewer__archive" id="viewer-archive"></span>
+        <h2 class="dialog__title" id="viewer-host"></h2>
+        <span class="viewer__meta viewer__when"><span id="viewer-date"></span><span id="viewer-count"></span></span>
+      </div>
+      <div class="dialog__tools">
+        <a class="icon-action" id="viewer-external-link" target="_blank" rel="noopener" data-tip="Open in new tab" aria-label="Open in new tab"><svg data-icon="popout"></svg></a>
+        <button type="button" class="icon-action" id="viewer-close-button" data-tip="Close · Esc" aria-label="Close"><svg data-icon="close"></svg></button>
+      </div>
+    </div>
+    <div class="dialog__body viewer__stage">
+      <iframe id="viewer-frame" title="Archived capture" referrerpolicy="no-referrer"></iframe>
+      <div class="viewer__message" id="viewer-message"></div>
+    </div>
   </div>
+</div>
 
-  <script src="assets/js/main.js"></script>
-  <script async defer src="https://scripts.withcabin.com/hello.js"></script>
+<div id="mobile-notice">
+  <p>Strata is a desktop experience.<br>Please open this web page on a larger screen.</p>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script async defer src="https://scripts.withcabin.com/hello.js"></script>
 </body>
-
 </html>
