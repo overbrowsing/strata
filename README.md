@@ -2,7 +2,7 @@
 
 ## Overview
 
-*Strata* is a tool for seeing the history of a website as web archives recorded it. Using data gathered by [*Pluto*](https://github.com/overbrowsing/pluto), it turns every archived web page into a picture: when it appeared, how long it lasted and what survives today. Explore it as a timeline, a map, a family tree and more, then open any capture as it was.
+*Strata* is a web application for visualising the history of websites. Using data gathered by [*Pluto*](https://github.com/overbrowsing/pluto), it turns every archived web page into a picture: when it appeared, how long it lasted and what survives today. Explore it as a timeline, a map, a family tree and more, then open any capture as it was.
 
 ## Usage
 
