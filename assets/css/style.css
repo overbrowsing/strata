@@ -1310,7 +1310,7 @@ body.loading .loading-cover .text-btn {
   min-width: 29px;
   color: var(--fg);
   font-variant-numeric: tabular-nums;
-  text-align: center
+  text-align: right
 }
 
 .time-guide {
@@ -1759,7 +1759,7 @@ body.loading .loading-cover .text-btn {
 
 .viewer .dialog__head {
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, 684px) minmax(max-content, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
   padding: var(--gutter);
   gap: var(--space-2)
 }
@@ -1774,6 +1774,7 @@ body.loading .loading-cover .text-btn {
 
 #viewer-host {
   min-width: 0;
+  transform: translateX(var(--centre, 0px));
   overflow: visible;
   font: var(--type-strong);
   letter-spacing: 0;
