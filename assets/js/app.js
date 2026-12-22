@@ -350,6 +350,12 @@ const viewerDateEl = $("viewer-date");
 const viewerCountEl = $("viewer-count");
 const viewerExternalLink = $("viewer-external-link");
 const viewerMessage = $("viewer-message");
+const viewerAddress = viewerHostEl.parentElement;
+const centreAddress = () => {
+  const r = viewerAddress.getBoundingClientRect(), d = viewerAddress.closest(".dialog").getBoundingClientRect();
+  viewerAddress.style.setProperty("--centre", Math.round(d.left + d.width / 2 - (r.left + r.width / 2)) + "px");
+};
+new ResizeObserver(centreAddress).observe(viewerAddress);
 const viewerPrevButton = $("viewer-prev-button");
 const viewerNextButton = $("viewer-next-button");
 const viewerCloseButton = $("viewer-close-button");
