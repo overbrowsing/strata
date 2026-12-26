@@ -1,23 +1,18 @@
 /* ------------------- Hyparquet ------------------- */
 
 function hyparquetLibrary() {
-var hyparquet=(()=>{var Le=Object.defineProperty;var en=Object.getOwnPropertyDescriptor;var tn=Object.getOwnPropertyNames;var nn=Object.prototype.hasOwnProperty;var rn=(e,t)=>{for(var r in t)Le(e,r,{get:t[r],enumerable:!0})},on=(e,t,r,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let i of tn(t))!nn.call(e,i)&&i!==r&&Le(e,i,{get:()=>t[i],enumerable:!(n=en(t,i))||n.enumerable});return e};var fn=e=>on(Le({},"__esModule",{value:!0}),e);var Wn={};rn(Wn,{parquetMetadata:()=>re,parquetMetadataAsync:()=>G,parquetRead:()=>Re,parquetReadObjects:()=>tt,parquetSchema:()=>R});var Be=["BOOLEAN","INT32","INT64","INT96","FLOAT","DOUBLE","BYTE_ARRAY","FIXED_LEN_BYTE_ARRAY"],O=["PLAIN","GROUP_VAR_INT","PLAIN_DICTIONARY","RLE","BIT_PACKED","DELTA_BINARY_PACKED","DELTA_LENGTH_BYTE_ARRAY","DELTA_BYTE_ARRAY","RLE_DICTIONARY","BYTE_STREAM_SPLIT"],ot=["REQUIRED","OPTIONAL","REPEATED"],ft=["UTF8","MAP","MAP_KEY_VALUE","LIST","ENUM","DECIMAL","DATE","TIME_MILLIS","TIME_MICROS","TIMESTAMP_MILLIS","TIMESTAMP_MICROS","UINT_8","UINT_16","UINT_32","UINT_64","INT_8","INT_16","INT_32","INT_64","JSON","BSON","INTERVAL"],st=["UNCOMPRESSED","SNAPPY","GZIP","LZO","BROTLI","LZ4","ZSTD","LZ4_RAW"],de=["DATA_PAGE","INDEX_PAGE","DICTIONARY_PAGE","DATA_PAGE_V2"],at=["UNORDERED","ASCENDING","DESCENDING"],lt=["SPHERICAL","VINCENTY","THOMAS","ANDOYER","KARNEY"];function me(e){let t=pe(e);if(t.type===1)return{type:"Point",coordinates:Se(e,t)};if(t.type===2)return{type:"LineString",coordinates:Ne(e,t)};if(t.type===3)return{type:"Polygon",coordinates:ct(e,t)};if(t.type===4){let r=[];for(let n=0;n<t.count;n++)r.push(Se(e,pe(e)));return{type:"MultiPoint",coordinates:r}}else if(t.type===5){let r=[];for(let n=0;n<t.count;n++)r.push(Ne(e,pe(e)));return{type:"MultiLineString",coordinates:r}}else if(t.type===6){let r=[];for(let n=0;n<t.count;n++)r.push(ct(e,pe(e)));return{type:"MultiPolygon",coordinates:r}}else if(t.type===7){let r=[];for(let n=0;n<t.count;n++)r.push(me(e));return{type:"GeometryCollection",geometries:r}}else throw new Error(`Unsupported geometry type: ${t.type}`)}function pe(e){let{view:t}=e,r=t.getUint8(e.offset++)===1,n=t.getUint32(e.offset,r);e.offset+=4;let i=n%1e3,o=Math.floor(n/1e3),f=0;i>1&&i<=7&&(f=t.getUint32(e.offset,r),e.offset+=4);let s=2;return o&&s++,o===3&&s++,{littleEndian:r,type:i,dim:s,count:f}}function Se(e,t){let r=[];for(let n=0;n<t.dim;n++){let i=e.view.getFloat64(e.offset,t.littleEndian);e.offset+=8,r.push(i)}return r}function Ne(e,t){let r=[];for(let n=0;n<t.count;n++)r.push(Se(e,t));return r}function ct(e,t){let{view:r}=e,n=[];for(let i=0;i<t.count;i++){let o=r.getUint32(e.offset,t.littleEndian);e.offset+=4,n.push(Ne(e,{...t,count:o}))}return n}var ut=new TextDecoder,M={timestampFromMilliseconds(e){return new Date(Number(e))},timestampFromMicroseconds(e){return new Date(Number(e/1000n))},timestampFromNanoseconds(e){return new Date(Number(e/1000000n))},dateFromDays(e){return new Date(e*864e5)},stringFromBytes(e){return e&&ut.decode(e)},jsonFromBytes(e){return e&&JSON.parse(ut.decode(e))},geometryFromBytes(e){return e&&me({view:new DataView(e.buffer,e.byteOffset,e.byteLength),offset:0})},geographyFromBytes(e){return e&&me({view:new DataView(e.buffer,e.byteOffset,e.byteLength),offset:0})},uuidFromBytes(e){if(!e)return;let t=Array.from(e,r=>r.toString(16).padStart(2,"0")).join("");return t.slice(0,8)+"-"+t.slice(8,12)+"-"+t.slice(12,16)+"-"+t.slice(16,20)+"-"+t.slice(20,32)}};function Pe(e,t,r,n){if(t&&r.endsWith("_DICTIONARY")){let i=e;e instanceof Uint8Array&&!(t instanceof Uint8Array)&&(i=new t.constructor(e.length));for(let o=0;o<e.length;o++)i[o]=t[e[o]];return i}else return Oe(e,n)}function Oe(e,t){let{element:r,parsers:n,utf8:i=!0,schemaPath:o}=t,{type:f,converted_type:s,logical_type:l}=r,d=r.repetition_type!=="REQUIRED";if(o?.some(a=>a.element.logical_type?.type==="VARIANT")&&f==="BYTE_ARRAY"&&s!=="UTF8"&&l?.type!=="STRING")return e;if(s==="DECIMAL"){let u=10**-(r.scale||0),m=new Array(e.length);for(let p=0;p<m.length;p++)e[p]instanceof Uint8Array?m[p]=Me(e[p])*u:m[p]=Number(e[p])*u;return m}if(!s&&f==="INT96")return Array.from(e).map(a=>n.timestampFromNanoseconds(sn(a)));if(s==="DATE")return Array.from(e).map(a=>n.dateFromDays(a));if(s==="TIMESTAMP_MILLIS")return Array.from(e).map(a=>n.timestampFromMilliseconds(a));if(s==="TIMESTAMP_MICROS")return Array.from(e).map(a=>n.timestampFromMicroseconds(a));if(s==="JSON")return e.map(a=>n.jsonFromBytes(a));if(s==="BSON")throw new Error("parquet bson not supported");if(s==="INTERVAL")throw new Error("parquet interval not supported");if(l?.type==="GEOMETRY")return e.map(a=>n.geometryFromBytes(a));if(l?.type==="GEOGRAPHY")return e.map(a=>n.geographyFromBytes(a));if(l?.type==="UUID")return e.map(a=>n.uuidFromBytes(a));if(s==="UTF8"||l?.type==="STRING"||i&&f==="BYTE_ARRAY")return e.map(a=>n.stringFromBytes(a));if(s==="UINT_64"||l?.type==="INTEGER"&&l.bitWidth===64&&!l.isSigned){if(e instanceof BigInt64Array)return new BigUint64Array(e.buffer,e.byteOffset,e.length);let a=d?new Array(e.length):new BigUint64Array(e.length);for(let u=0;u<a.length;u++)a[u]=e[u];return a}if(s==="UINT_32"||l?.type==="INTEGER"&&l.bitWidth===32&&!l.isSigned){if(e instanceof Int32Array)return new Uint32Array(e.buffer,e.byteOffset,e.length);let a=d?new Array(e.length):new Uint32Array(e.length);for(let u=0;u<a.length;u++)a[u]=e[u]<0?4294967296+e[u]:e[u];return a}if(l?.type==="FLOAT16")return Array.from(e).map(Ue);if(l?.type==="TIMESTAMP"){let{unit:a}=l,u=n.timestampFromMilliseconds;a==="MICROS"&&(u=n.timestampFromMicroseconds),a==="NANOS"&&(u=n.timestampFromNanoseconds);let m=new Array(e.length);for(let p=0;p<m.length;p++)m[p]=u(e[p]);return m}return e}function Me(e){if(!e.length)return 0;let t=0n;for(let n of e)t=t*256n+BigInt(n);let r=e.length*8;return t>=2n**BigInt(r-1)&&(t-=2n**BigInt(r)),Number(t)}function sn(e){let t=(e>>64n)-2440588n,r=e&0xffffffffffffffffn;return t*86400000000000n+r}function Ue(e){if(!e)return;let t=e[1]<<8|e[0],r=t>>15?-1:1,n=t>>10&31,i=t&1023;return n===0?r*2**-14*(i/1024):n===31?i?NaN:r*(1/0):r*2**(n-15)*(1+i/1024)}function dt(e,t,r){let n=e[t],i=[],o=1;if(n.num_children)for(;i.length<n.num_children;){let f=e[t+o],s=dt(e,t+o,[...r,f.name]);o+=s.count,i.push(s)}return{count:o,element:n,children:i,path:r}}function _e(e,t){let r=dt(e,0,[]),n=[r];for(let i of t){let o=r.children.find(f=>f.element.name===i);if(!o)throw new Error(`parquet schema element not found: ${t}`);n.push(o),r=o}return n}function he(e){let t=[];function r(n){if(n.children.length)for(let i of n.children)r(i);else t.push(n.path.join("."))}return r(e),t}function De(e){let t=0;for(let{element:r}of e)r.repetition_type==="REPEATED"&&t++;return t}function ne(e){let t=0;for(let{element:r}of e.slice(1))r.repetition_type!=="REQUIRED"&&t++;return t}function pt(e){if(!e||e.element.converted_type!=="LIST"||e.children.length>1)return!1;let t=e.children[0];return!(t.children.length>1||t.element.repetition_type!=="REPEATED")}function mt(e){if(!e||e.element.converted_type!=="MAP"||e.children.length>1)return!1;let t=e.children[0];return!(t.children.length!==2||t.element.repetition_type!=="REPEATED"||t.children.find(i=>i.element.name==="key")?.element.repetition_type==="REPEATED"||t.children.find(i=>i.element.name==="value")?.element.repetition_type==="REPEATED")}function Ce(e){if(e.length!==2)return!1;let[,t]=e;return!(t.element.repetition_type==="REPEATED"||t.children.length)}function N(e){let t={},r=0;for(;e.offset<e.view.byteLength;){let n=e.view.getUint8(e.offset++),i=n&15;if(i===0)break;let o=n>>4;r=o?r+o:_t(e),t[`field_${r}`]=$e(e,i)}return t}function $e(e,t){switch(t){case 1:return!0;case 2:return!1;case 3:return e.view.getInt8(e.offset++);case 4:case 5:return _t(e);case 6:return ge(e);case 7:{let r=e.view.getFloat64(e.offset,!0);return e.offset+=8,r}case 8:{let r=U(e),n=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,r);return e.offset+=r,n}case 9:{let r=e.view.getUint8(e.offset++),n=r&15,i=r>>4;i===15&&(i=U(e));let o=n===1||n===2,f=new Array(i);for(let s=0;s<i;s++)f[s]=o?$e(e,3)===1:$e(e,n);return f}case 12:return N(e);default:throw new Error(`thrift unhandled type: ${t}`)}}function U(e){let t=0,r=0;for(;;){let n=e.view.getUint8(e.offset++);if(t|=(n&127)<<r,!(n&128))return t;r+=7}}function an(e){let t=0n,r=0n;for(;;){let n=e.view.getUint8(e.offset++);if(t|=BigInt(n&127)<<r,!(n&128))return t;r+=7n}}function _t(e){let t=U(e);return t>>>1^-(t&1)}function ge(e){let t=an(e);return t>>1n^-(t&1n)}function ht(e,t){let r=new Map,n=t?.find(({key:o})=>o==="geo")?.value,i=(n&&JSON.parse(n)?.columns)??{};for(let[o,f]of Object.entries(i)){if(f.encoding!=="WKB")continue;let s=f.edges==="spherical"?"GEOGRAPHY":"GEOMETRY",l=f.crs?.id??f.crs?.ids?.[0],d=l?`${l.authority}:${l.code.toString()}`:void 0;r.set(o,{type:s,crs:d})}for(let o=1;o<e.length;o++){let{logical_type:f,name:s,num_children:l,type:d}=e[o];if(l){o+=l;continue}d==="BYTE_ARRAY"&&!f&&(e[o].logical_type=r.get(s))}}var ln=1<<19,cn=new TextDecoder;function P(e){return e&&cn.decode(e)}async function G(e,{parsers:t,initialFetchSize:r=ln,geoparquet:n=!0}={}){if(!e||!(e.byteLength>=0))throw new Error("parquet expected AsyncBuffer");let i=Math.max(0,e.byteLength-r),o=await e.slice(i,e.byteLength),f=new DataView(o);if(f.getUint32(o.byteLength-4,!0)!==827474256)throw new Error("parquet file invalid (footer != PAR1)");let s=f.getUint32(o.byteLength-8,!0);if(s>e.byteLength-8)throw new Error(`parquet metadata length ${s} exceeds available buffer ${e.byteLength-8}`);if(s+8>r){let l=e.byteLength-s-8,d=await e.slice(l,i),c=new ArrayBuffer(s+8),a=new Uint8Array(c);return a.set(new Uint8Array(d)),a.set(new Uint8Array(o),i-l),re(c,{parsers:t,geoparquet:n})}else return re(o,{parsers:t,geoparquet:n})}function re(e,{parsers:t,geoparquet:r=!0}={}){if(!(e instanceof ArrayBuffer))throw new Error("parquet expected ArrayBuffer");let n=new DataView(e),i={...M,...t};if(n.byteLength<8)throw new Error("parquet file is too short");if(n.getUint32(n.byteLength-4,!0)!==827474256)throw new Error("parquet file invalid (footer != PAR1)");let o=n.byteLength-8,f=n.getUint32(o,!0);if(f>n.byteLength-8)throw new Error(`parquet metadata length ${f} exceeds available buffer ${n.byteLength-8}`);let s=o-f,d=N({view:n,offset:s}),c=d.field_1,a=d.field_2.map(h=>({type:Be[h.field_1],type_length:h.field_2,repetition_type:ot[h.field_3],name:P(h.field_4),num_children:h.field_5,converted_type:ft[h.field_6],scale:h.field_7,precision:h.field_8,field_id:h.field_9,logical_type:un(h.field_10)})),u=a.filter(h=>h.type),m=d.field_3,p=d.field_4.map(h=>({columns:h.field_1.map((_,w)=>({file_path:P(_.field_1),file_offset:_.field_2,meta_data:_.field_3&&{type:Be[_.field_3.field_1],encodings:_.field_3.field_2?.map(A=>O[A]),path_in_schema:_.field_3.field_3.map(P),codec:st[_.field_3.field_4],num_values:_.field_3.field_5,total_uncompressed_size:_.field_3.field_6,total_compressed_size:_.field_3.field_7,key_value_metadata:_.field_3.field_8?.map(A=>({key:P(A.field_1),value:P(A.field_2)})),data_page_offset:_.field_3.field_9,index_page_offset:_.field_3.field_10,dictionary_page_offset:_.field_3.field_11,statistics:dn(_.field_3.field_12,u[w],i),encoding_stats:_.field_3.field_13?.map(A=>({page_type:de[A.field_1],encoding:O[A.field_2],count:A.field_3})),bloom_filter_offset:_.field_3.field_14,bloom_filter_length:_.field_3.field_15,size_statistics:_.field_3.field_16&&{unencoded_byte_array_data_bytes:_.field_3.field_16.field_1,repetition_level_histogram:_.field_3.field_16.field_2,definition_level_histogram:_.field_3.field_16.field_3},geospatial_statistics:_.field_3.field_17&&{bbox:_.field_3.field_17.field_1&&{xmin:_.field_3.field_17.field_1.field_1,xmax:_.field_3.field_17.field_1.field_2,ymin:_.field_3.field_17.field_1.field_3,ymax:_.field_3.field_17.field_1.field_4,zmin:_.field_3.field_17.field_1.field_5,zmax:_.field_3.field_17.field_1.field_6,mmin:_.field_3.field_17.field_1.field_7,mmax:_.field_3.field_17.field_1.field_8},geospatial_types:_.field_3.field_17.field_2}},offset_index_offset:_.field_4,offset_index_length:_.field_5,column_index_offset:_.field_6,column_index_length:_.field_7,crypto_metadata:_.field_8,encrypted_column_metadata:_.field_9})),total_byte_size:h.field_2,num_rows:h.field_3,sorting_columns:h.field_4?.map(_=>({column_idx:_.field_1,descending:_.field_2,nulls_first:_.field_3})),file_offset:h.field_5,total_compressed_size:h.field_6,ordinal:h.field_7})),g=d.field_5?.map(h=>({key:P(h.field_1),value:P(h.field_2)})),y=P(d.field_6);return r&&ht(a,g),{version:c,schema:a,num_rows:m,row_groups:p,key_value_metadata:g,created_by:y,metadata_length:f}}function R({schema:e}){return _e(e,[])[0]}function un(e){return e?.field_1?{type:"STRING"}:e?.field_2?{type:"MAP"}:e?.field_3?{type:"LIST"}:e?.field_4?{type:"ENUM"}:e?.field_5?{type:"DECIMAL",scale:e.field_5.field_1,precision:e.field_5.field_2}:e?.field_6?{type:"DATE"}:e?.field_7?{type:"TIME",isAdjustedToUTC:e.field_7.field_1,unit:gt(e.field_7.field_2)}:e?.field_8?{type:"TIMESTAMP",isAdjustedToUTC:e.field_8.field_1,unit:gt(e.field_8.field_2)}:e?.field_10?{type:"INTEGER",bitWidth:e.field_10.field_1,isSigned:e.field_10.field_2}:e?.field_11?{type:"NULL"}:e?.field_12?{type:"JSON"}:e?.field_13?{type:"BSON"}:e?.field_14?{type:"UUID"}:e?.field_15?{type:"FLOAT16"}:e?.field_16?{type:"VARIANT",specification_version:e.field_16.field_1}:e?.field_17?{type:"GEOMETRY",crs:P(e.field_17.field_1)}:e?.field_18?{type:"GEOGRAPHY",crs:P(e.field_18.field_1),algorithm:lt[e.field_18.field_2]}:e}function gt(e){if(e.field_1)return"MILLIS";if(e.field_2)return"MICROS";if(e.field_3)return"NANOS";throw new Error("parquet time unit required")}function dn(e,t,r){return e&&{max:Y(e.field_1,t,r),min:Y(e.field_2,t,r),null_count:e.field_3,distinct_count:e.field_4,max_value:Y(e.field_5,t,r),min_value:Y(e.field_6,t,r),is_max_value_exact:e.field_7,is_min_value_exact:e.field_8}}function Y(e,t,r){let{type:n,converted_type:i,logical_type:o}=t;if(e===void 0)return e;if(n==="BOOLEAN")return e[0]===1;if(n==="BYTE_ARRAY")return r.stringFromBytes(e);let f=new DataView(e.buffer,e.byteOffset,e.byteLength);if(n==="FLOAT"&&f.byteLength===4)return f.getFloat32(0,!0);if(n==="DOUBLE"&&f.byteLength===8)return f.getFloat64(0,!0);if(n==="INT32"&&i==="DECIMAL"&&f.byteLength===4)return f.getInt32(0,!0)*10**-(t.scale||0);if(n==="INT64"&&i==="DECIMAL"&&f.byteLength===8)return Number(f.getBigInt64(0,!0))*10**-(t.scale||0);if(n==="INT32"&&i==="DATE")return r.dateFromDays(f.getInt32(0,!0));if(n==="INT64"&&i==="TIMESTAMP_MILLIS")return r.timestampFromMilliseconds(f.getBigInt64(0,!0));if(n==="INT64"&&i==="TIMESTAMP_MICROS")return r.timestampFromMicroseconds(f.getBigInt64(0,!0));if(n==="INT64"&&o?.type==="TIMESTAMP"&&o?.unit==="NANOS")return r.timestampFromNanoseconds(f.getBigInt64(0,!0));if(n==="INT64"&&o?.type==="TIMESTAMP"&&o?.unit==="MICROS")return r.timestampFromMicroseconds(f.getBigInt64(0,!0));if(n==="INT64"&&o?.type==="TIMESTAMP")return r.timestampFromMilliseconds(f.getBigInt64(0,!0));let s=i?.startsWith("UINT_")||o?.type==="INTEGER"&&!o.isSigned;return n==="INT32"&&s&&f.byteLength===4?f.getUint32(0,!0):n==="INT64"&&s&&f.byteLength===8?f.getBigUint64(0,!0):n==="INT32"&&f.byteLength===4?f.getInt32(0,!0):n==="INT64"&&f.byteLength===8?f.getBigInt64(0,!0):i==="DECIMAL"?Me(e)*10**-(t.scale||0):o?.type==="FLOAT16"?Ue(e):o?.type==="UUID"?r.uuidFromBytes(e):e}function yt(e,t,r=void 0){let n={...M,...r},i=N(e);return{null_pages:i.field_1,min_values:i.field_2.map(o=>Y(o,t,n)),max_values:i.field_3.map(o=>Y(o,t,n)),boundary_order:at[i.field_4],null_counts:i.field_5,repetition_level_histograms:i.field_6,definition_level_histograms:i.field_7}}function ie(e){let t=N(e);return{page_locations:t.field_1.map(r=>({offset:r.field_1,compressed_page_size:r.field_2,first_row_index:r.field_3})),unencoded_byte_array_data_bytes:t.field_2}}var b=0xffffffffffffffffn,j=0x9e3779b185ebca87n,oe=0xc2b2ae3d27d4eb4fn,wt=0x165667b19e3779f9n,Et=0x85ebca77c2b2ae63n,At=0x27d4eb2f165667c5n;function $(e,t){return(e<<t|e>>64n-t)&b}function K(e,t){return e=e+t*oe&b,e=$(e,31n),e*j&b}function ye(e,t){return e^=K(0n,t),e*j+Et&b}function D(e,t=0n){let r=new DataView(e.buffer,e.byteOffset,e.byteLength),n=e.byteLength,i=0,o;if(n>=32){let f=t+j+oe&b,s=t+oe&b,l=t,d=t-j&b;for(;i+32<=n;)f=K(f,r.getBigUint64(i,!0)),i+=8,s=K(s,r.getBigUint64(i,!0)),i+=8,l=K(l,r.getBigUint64(i,!0)),i+=8,d=K(d,r.getBigUint64(i,!0)),i+=8;o=$(f,1n)+$(s,7n)+$(l,12n)+$(d,18n)&b,o=ye(o,f),o=ye(o,s),o=ye(o,l),o=ye(o,d)}else o=t+At&b;for(o=o+BigInt(n)&b;i+8<=n;)o^=K(0n,r.getBigUint64(i,!0)),o=$(o,27n)*j+Et&b,i+=8;for(i+4<=n&&(o^=BigInt(r.getUint32(i,!0))*j&b,o=$(o,23n)*oe+wt&b,i+=4);i<n;)o^=BigInt(r.getUint8(i))*At&b,o=$(o,11n)*j&b,i+=1;return o^=o>>33n,o=o*oe&b,o^=o>>29n,o=o*wt&b,o^=o>>32n,o}var pn=new TextEncoder,mn=new Uint32Array([1203114875,1150766481,2284105051,2729912477,1884591559,770785867,2667333959,1550580529]);function _n(e,t){return Number((e>>32n)*BigInt(t)>>32n)}function hn(e){let t=new Uint32Array(8),r=Number(e&0xffffffffn)|0;for(let n=0;n<8;n++)t[n]=1<<(Math.imul(r,mn[n])>>>27);return t}function qe(e,t){let r=_n(t,e.length>>3)<<3,n=hn(t);for(let i=0;i<8;i++)if((e[r+i]&n[i])===0)return!1;return!0}function It(e){let t=N(e),r=t.field_1;if(typeof r!="number"||r<=0||r%32!==0||!t.field_2?.field_1||!t.field_3?.field_1||!t.field_4?.field_1)return;let{view:n,offset:i}=e;if(i+r>n.byteLength)throw new Error(`parquet bloom filter truncated: need ${r} bytes, have ${n.byteLength-i}`);let o=new Uint32Array(r>>2);for(let f=0;f<o.length;f++)o[f]=n.getUint32(i+f*4,!0);return e.offset=i+r,{numBytes:r,blocks:o}}function ke(e,t){if(e==null)return;let{type:r,converted_type:n,logical_type:i}=t;if(r==="BOOLEAN")return typeof e!="boolean"?void 0:D(new Uint8Array([e?1:0]));if(r==="FLOAT"){if(typeof e!="number")return;let o=new ArrayBuffer(4);return new DataView(o).setFloat32(0,e,!0),D(new Uint8Array(o))}if(r==="DOUBLE"){if(typeof e!="number")return;let o=new ArrayBuffer(8);return new DataView(o).setFloat64(0,e,!0),D(new Uint8Array(o))}if(r==="INT32"){if(n==="DATE"||n==="DECIMAL"||n==="TIME_MILLIS"||i?.type==="DATE"||i?.type==="TIME"||i?.type==="DECIMAL"||typeof e!="number"||!Number.isInteger(e))return;let o=new ArrayBuffer(4);return new DataView(o).setInt32(0,e|0,!0),D(new Uint8Array(o))}if(r==="INT64"){if(n==="TIMESTAMP_MILLIS"||n==="TIMESTAMP_MICROS"||n==="TIME_MICROS"||n==="DECIMAL"||i?.type==="TIMESTAMP"||i?.type==="TIME"||i?.type==="DECIMAL")return;let o;if(typeof e=="bigint")o=e;else if(typeof e=="number"&&Number.isSafeInteger(e))o=BigInt(e);else return;let f=new ArrayBuffer(8);return new DataView(f).setBigUint64(0,BigInt.asUintN(64,o),!0),D(new Uint8Array(f))}if(r==="BYTE_ARRAY")return n==="JSON"||n==="BSON"||n==="DECIMAL"||i?.type==="JSON"||i?.type==="BSON"||i?.type==="VARIANT"||i?.type==="GEOMETRY"||i?.type==="GEOGRAPHY"?void 0:typeof e=="string"?D(pn.encode(e)):e instanceof Uint8Array?D(e):void 0;if(r==="FIXED_LEN_BYTE_ARRAY")return n==="DECIMAL"||n==="INTERVAL"||i?.type==="DECIMAL"||i?.type==="UUID"||i?.type==="FLOAT16"||i?.type==="GEOMETRY"||i?.type==="GEOGRAPHY"?void 0:e instanceof Uint8Array?D(e):void 0}function xt(e){let t=new Set;return Fe(e,t),t}function Fe(e,t){if(e){if("$and"in e&&Array.isArray(e.$and)){for(let r of e.$and)Fe(r,t);return}if("$or"in e&&Array.isArray(e.$or)){for(let r of e.$or)Fe(r,t);return}if(!("$nor"in e))for(let[r,n]of Object.entries(e))r.startsWith("$")||(typeof n=="object"&&n!==null&&!Array.isArray(n)?("$eq"in n||"$in"in n)&&t.add(r):t.add(r))}}function Ye(e,t){for(let n=0;n<t.length;n+=1e4)e.push(...t.slice(n,n+1e4))}function T(e,t,r=!0){if(r?e===t:e==t)return!0;if(!e||!t||typeof e!="object"||typeof t!="object")return!1;if(e instanceof Uint8Array&&t instanceof Uint8Array){if(e.length!==t.length)return!1;for(let i=0;i<e.length;i++)if(e[i]!==t[i])return!1;return!0}if(e instanceof Date||t instanceof Date)return e instanceof Date&&t instanceof Date&&e.getTime()===t.getTime();if(Array.isArray(e)&&Array.isArray(t)){if(e.length!==t.length)return!1;for(let i=0;i<e.length;i++)if(!T(e[i],t[i],r))return!1;return!0}let n=Object.keys(e);if(n.length!==Object.keys(t).length)return!1;for(let i of n)if(!T(e[i],t[i],r))return!1;return!0}function Ge(e){if(!e)return[];if(e.length===1)return e[0];let t=[];for(let r of e)Ye(t,r);return t}var bt=new TextEncoder;function J(e){if(!e)return[];let t=[];return"$and"in e&&Array.isArray(e.$and)?t.push(...e.$and.flatMap(J)):"$or"in e&&Array.isArray(e.$or)?t.push(...e.$or.flatMap(J)):"$nor"in e&&Array.isArray(e.$nor)?t.push(...e.$nor.flatMap(J)):t.push(...Object.keys(e)),[...new Set(t)]}function Ae(e){return[...new Set(J(e).map(t=>t.split(".")[0]))]}function F(e,t,r=!0){return"$and"in t&&Array.isArray(t.$and)?t.$and.every(n=>F(e,n,r)):"$or"in t&&Array.isArray(t.$or)?t.$or.some(n=>F(e,n,r)):"$nor"in t&&Array.isArray(t.$nor)?!t.$nor.some(n=>F(e,n,r)):Object.entries(t).every(([n,i])=>{let o=wn(e,n);return typeof i!="object"||i===null||Array.isArray(i)?T(o,i,r):Object.entries(i||{}).every(([f,s])=>f==="$gt"?o!=null&&o>s:f==="$gte"?o!=null&&o>=s:f==="$lt"?o!=null&&o<s:f==="$lte"?o!=null&&o<=s:f==="$eq"?T(o,s,r):f==="$ne"?!T(o,s,r):f==="$in"?Array.isArray(s)&&vt(o,s,r):f==="$nin"?Array.isArray(s)&&!vt(o,s,r):f==="$not"?!F({value:o},{value:s},r):!0)})}function vt(e,t,r){return t.some(n=>T(e,n,r)||Array.isArray(e)&&e.some(i=>T(i,n,r)))}function Q({rowGroup:e,physicalColumns:t,filter:r,strict:n=!0,bloomFilters:i,schemaElements:o}){if(!r)return!1;if("$and"in r&&Array.isArray(r.$and))return r.$and.some(f=>Q({rowGroup:e,physicalColumns:t,filter:f,strict:n,bloomFilters:i,schemaElements:o}));if("$or"in r&&Array.isArray(r.$or))return r.$or.every(f=>Q({rowGroup:e,physicalColumns:t,filter:f,strict:n,bloomFilters:i,schemaElements:o}));if("$nor"in r&&Array.isArray(r.$nor))return!1;for(let[f,s]of Object.entries(r)){let l=t.indexOf(f);if(l===-1)continue;let d=e.columns[l].meta_data?.statistics,{min:c,max:a,min_value:u,max_value:m,null_count:p}=d||{},g=u!==void 0?u:c,y=m!==void 0?m:a,h=g!==void 0&&y!==void 0,_=i?.[f],w=o?.[f],A=F({value:null},{value:s},n)&&(p===void 0||p>0);if(h&&!A&&Lt(s,g,y,n,w))return!0;for(let[I,x]of Object.entries(s||{}))if(_&&w){if(I==="$eq"){let E=ke(x,w);if(E!==void 0&&!qe(_.blocks,E))return!0}if(I==="$in"&&Array.isArray(x)&&x.length>0){let E=!0;for(let L of x){let v=ke(L,w);if(v===void 0||qe(_.blocks,v)){E=!1;break}}if(E)return!0}}}return!1}function Lt(e,t,r,n,i){if(t===void 0||r===void 0)return!1;let o=i?.type==="FLOAT"||i?.type==="DOUBLE"||i?.logical_type?.type==="FLOAT16";for(let[f,s]of Object.entries(e||{})){let l=Z(t,s,n,i),d=Z(r,s,n,i),a=!(t instanceof Uint8Array||r instanceof Uint8Array)&&(i?.type!=="BYTE_ARRAY"||typeof s=="string"&&[...s].every(u=>u.charCodeAt(0)<=127));if(f==="$gt"&&a&&d!==void 0&&d<=0||f==="$gte"&&a&&d!==void 0&&d<0||f==="$lt"&&a&&l!==void 0&&l>=0||f==="$lte"&&a&&l!==void 0&&l>0)return!0;if(f==="$eq"){let u=Z(s,t,n,i),m=Z(s,r,n,i);if(u!==void 0&&u<0||m!==void 0&&m>0)return!0}if(f==="$ne"&&!o&&T(t,r,n)&&T(t,s,n)||f==="$in"&&Array.isArray(s)&&s.every(u=>{let m=Z(u,t,n,i),p=Z(u,r,n,i);return m!==void 0&&m<0||p!==void 0&&p>0})||f==="$nin"&&!o&&Array.isArray(s)&&T(t,r,n)&&s.some(u=>T(t,u,n)))return!0}return!1}function Z(e,t,r,n){if(n?.type==="BYTE_ARRAY")return typeof e!="string"||typeof t!="string"?void 0:Tt(bt.encode(e),bt.encode(t));if(e instanceof Uint8Array||t instanceof Uint8Array)return!(e instanceof Uint8Array)||!(t instanceof Uint8Array)?void 0:Tt(e,t);if(e<t)return-1;if(e>t)return 1;if(T(e,t,r))return 0}function Tt(e,t){let r=Math.min(e.length,t.length);for(let n=0;n<r;n++){if(e[n]<t[n])return-1;if(e[n]>t[n])return 1}return e.length<t.length?-1:e.length>t.length?1:0}function gn(e,t){return F({value:null},{value:e},t)}function we(e,t,r,n=!0){if(!e)return;if("$and"in e&&Array.isArray(e.$and)){let o;for(let f of e.$and)o=Rt(o,we(f,t,r,n));return o}if("$or"in e&&Array.isArray(e.$or)){let o=[];for(let f of e.$or){let s=we(f,t,r,n);if(!s)return;o=yn(o,s)}return o}if("$nor"in e&&Array.isArray(e.$nor))return;let i;for(let[o,f]of Object.entries(e)){let s=t[o];if(!s)continue;let l=gn(f,n),d=[];for(let c=0;c<s.pageStarts.length;c++){let a=s.pageStarts[c],u=c+1<s.pageStarts.length?s.pageStarts[c+1]:r,m=s.nullCounts?.[c],p=l&&(m===void 0||m>0);if(!(!s.nullPages[c]&&!p&&Lt(f,s.minValues[c],s.maxValues[c],n,s.element))){let y=d[d.length-1];y&&y[1]===a?y[1]=u:d.push([a,u])}}i=Rt(i,d)}return i}function Rt(e,t){if(!e)return t;if(!t)return e;let r=[],n=0,i=0;for(;n<e.length&&i<t.length;){let o=Math.max(e[n][0],t[i][0]),f=Math.min(e[n][1],t[i][1]);o<f&&r.push([o,f]),e[n][1]<t[i][1]?n++:i++}return r}function yn(e,t){let r=[],n=0,i=0;for(;n<e.length||i<t.length;){let o=i>=t.length||n<e.length&&e[n][0]<=t[i][0]?e[n++]:t[i++],f=r[r.length-1];f&&o[0]<=f[1]?f[1]=Math.max(f[1],o[1]):r.push([o[0],o[1]])}return r}function wn(e,t){let r=e;for(let n of t.split("."))r=r?.[n];return r}var An=1<<21;function St(e){let{metadata:t,rowStart:r=0,columns:n,useOffsetIndex:i=!1}=e;if(!t)throw new Error("parquetPlan requires metadata");let o=[],f=[],s=[],l=Nt(e);for(let d of l.groups){let c=Pt({...d,columns:n,useOffsetIndex:i});o.push(...c.groups),f.push(...c.fetches),s.push(...c.indexes)}return f.push(...s),{metadata:t,rowStart:r,rowEnd:l.rowEnd,columns:n,fetches:f,groups:o}}function Nt({metadata:e,rowStart:t=0,rowEnd:r=1/0,columns:n,filter:i,filterStrict:o=!0,bloomFiltersByGroup:f,schemaElements:s,pageRangesByGroup:l,pageLocationsByGroup:d}){if(!e)throw new Error("parquetPlan requires metadata");let c=R(e),a=he(c),u=i?{...Ut(c),...s}:s,m=[],p=0;for(let g=0;g<e.row_groups.length;g++){let y=e.row_groups[g],h=Number(y.num_rows),_=p+h;if(h>0&&_>t&&p<r&&!Q({rowGroup:y,physicalColumns:a,filter:i,strict:o,bloomFilters:f?.[g],schemaElements:u})){let w=Math.max(t-p,0),A=Math.min(r-p,h),I=l?.[g],x=d?.[g],E=I?I.map(([L,v])=>[Math.max(L,w),Math.min(v,A)]).filter(([L,v])=>L<v):[[w,A]];E.length>1&&(E=y.columns.every(v=>{let q=v.meta_data?.path_in_schema[0],z=v.meta_data?.path_in_schema.join(".");return n&&q&&!n.includes(q)?!0:!!(v.offset_index_offset&&v.offset_index_length)||!!(z&&x?.[z])})?En(E,y,n,x):[[E[0][0],E[E.length-1][1]]]),E.length&&m.push({rowGroup:y,groupIndex:g,groupStart:p,groupRows:h,ranges:E,pageRanges:I,pageLocations:x})}p=_}return{groups:m,rowEnd:isFinite(r)?r:p}}function Pt({rowGroup:e,groupStart:t,groupRows:r,ranges:n,columns:i,useOffsetIndex:o=!1,pageRanges:f,pageLocations:s}){let l=[],d=[],c=[],a=n.length>1||n[0][0]>0||n[0][1]<r;for(let p of e.columns){let g=p.meta_data;if(p.file_path)throw new Error("parquet file_path not supported");if(!g)throw new Error("parquet column metadata is undefined");if(i&&!i.includes(g.path_in_schema[0]))continue;let y=g.dictionary_page_offset||g.data_page_offset,h=Number(y),_=Number(y+g.total_compressed_size),w=s?.[g.path_in_schema.join(".")];if(w&&a)l.push({columnMetadata:g,pageLocations:w,range:{startByte:h,endByte:_}});else if((o||f)&&p.offset_index_offset&&p.offset_index_length&&a){let A=Number(p.offset_index_offset);l.push({columnMetadata:g,offsetIndex:{startByte:A,endByte:A+p.offset_index_length},range:{startByte:Number(y),endByte:_}})}else l.push({columnMetadata:g,range:{startByte:h,endByte:_}})}let u;for(let p of l)"pageLocations"in p||("offsetIndex"in p?c.push(p.offsetIndex):i?d.push(p.range):u&&p.range.endByte-u.startByte<=An?u.endByte=p.range.endByte:(u&&d.push(u),u={...p.range}));return u&&d.push(u),{groups:n.map(([p,g])=>({chunks:l,rowGroup:e,groupStart:t,groupRows:r,selectStart:p,selectEnd:g})),fetches:d,indexes:c}}function En(e,t,r,n){let i=t.columns.filter(f=>!r||r.includes(f.meta_data?.path_in_schema[0]||"")).map(f=>n?.[f.meta_data?.path_in_schema.join(".")||""]),o=[];for(let f of e){let s=o[o.length-1],l=s&&i.some(d=>{if(!d)return!0;let c=Bt(s,d,Number(t.num_rows)),a=Bt(f,d,Number(t.num_rows));return c[0]<=a[1]&&a[0]<=c[1]});s&&l?s[1]=f[1]:o.push([...f])}return o}function Bt([e,t],r,n){let i=1/0,o=-1/0;for(let f=0;f<r.length;f++){let s=Number(r[f].first_row_index);(f+1<r.length?Number(r[f+1].first_row_index):n)>e&&s<t&&(i=Math.min(i,f),o=f)}return[i,o]}async function Ot({file:e,metadata:t,filter:r,filterStrict:n=!0}){let i=t.row_groups.map(()=>({})),o=xt(r);if(o.size===0)return i;let f=he(R(t)),s=[];return t.row_groups.forEach((l,d)=>{if(!Q({rowGroup:l,physicalColumns:f,filter:r,strict:n}))for(let c of o){let a=f.indexOf(c);if(a===-1)continue;let u=l.columns[a]?.meta_data;if(!u?.bloom_filter_offset||!u.bloom_filter_length)continue;let m=Number(u.bloom_filter_offset),p=m+u.bloom_filter_length;s.push((async()=>{let g=await e.slice(m,p),y=It({view:new DataView(g),offset:0});y&&(i[d][c]=y)})())}}),s.length&&await Promise.all(s),i}async function Mt({file:e,metadata:t,filter:r,filterStrict:n=!0,rowStart:i=0,rowEnd:o=1/0,columns:f,bloomFiltersByGroup:s,schemaElements:l,parsers:d}){let c=t.row_groups.map(()=>{}),a=t.row_groups.map(()=>({}));if(r&&"$nor"in r&&Array.isArray(r.$nor))return{pageRangesByGroup:c,pageLocationsByGroup:a};let u=J(r);if(!u.length)return{pageRangesByGroup:c,pageLocationsByGroup:a};let m=R(t),p=he(m),g={...Ut(m),...l},y=[],h=[],_=[],w=0;if(t.row_groups.forEach((A,I)=>{let x=Number(A.num_rows),E=w+x,L=x>0&&E>i&&w<o;if(w=E,!L||Q({rowGroup:A,physicalColumns:p,filter:r,strict:n,bloomFilters:s?.[I],schemaElements:g}))return;let v={},q=0,z=new Set,nt=!1;for(let B of u){let W=p.indexOf(B);if(W===-1)continue;let S=A.columns[W];if(!S?.meta_data||!S.column_index_offset||!S.column_index_length||!S.offset_index_offset||!S.offset_index_length)continue;let k=g[B];if(!k)continue;nt=!0,z.add(B);let H=Number(S.column_index_offset),te=Number(S.offset_index_offset),le=H+S.column_index_length,ce=te+S.offset_index_length;y.push({startByte:H,endByte:le},{startByte:te,endByte:ce}),q++,h.push(async rt=>{let[Jt,Qt]=await Promise.all([rt.slice(H,le),rt.slice(te,ce)]),ue=yt({view:new DataView(Jt),offset:0},k,d),it=ie({view:new DataView(Qt),offset:0});a[I][B]=it.page_locations,v[B]={minValues:ue.min_values,maxValues:ue.max_values,nullPages:ue.null_pages,nullCounts:ue.null_counts,pageStarts:it.page_locations.map(Xt=>Number(Xt.first_row_index)),element:k}})}if(nt)for(let B of A.columns){let W=B.meta_data;if(!W)continue;let S=W.path_in_schema[0],ae=W.path_in_schema.join(".");if(f&&!f.includes(S)||z.has(ae)||!B.offset_index_offset||!B.offset_index_length)continue;z.add(ae);let k=Number(B.offset_index_offset),H=k+B.offset_index_length;y.push({startByte:k,endByte:H}),q++,h.push(async te=>{let le=await te.slice(k,H),ce=ie({view:new DataView(le),offset:0});a[I][ae]=ce.page_locations})}q&&_.push({rgIdx:I,groupRows:x,columnPages:v})}),h.length){let A=je(e,{fetches:In(y)});await Promise.all(h.map(I=>I(A)));for(let{rgIdx:I,groupRows:x,columnPages:E}of _)c[I]=we(r,E,x,n)}return{pageRangesByGroup:c,pageLocationsByGroup:a}}function In(e){let t=e.map(n=>({...n})).sort((n,i)=>n.startByte-i.startByte||n.endByte-i.endByte),r=[];for(let n of t){let i=r[r.length-1];i&&n.startByte<=i.endByte?i.endByte=Math.max(i.endByte,n.endByte):r.push(n)}return r}function Ut(e){let t={};function r(n){if(n.children.length)for(let i of n.children)r(i);else t[n.path.join(".")]=n.element}return r(e),t}function je(e,{fetches:t}){let r=t.map(({startByte:n,endByte:i})=>e.slice(n,i));return{byteLength:e.byteLength,slice(n,i=e.byteLength){let o=t.findIndex(({startByte:f,endByte:s})=>f<=n&&i<=s);if(o<0)return e.slice(n,i);if(t[o].startByte!==n||t[o].endByte!==i){let f=n-t[o].startByte,s=i-t[o].startByte;return r[o]instanceof Promise?r[o].then(l=>l.slice(f,s)):r[o].slice(f,s)}else return r[o]}}}var ze=new TextDecoder,Dt=new WeakMap;function We(e,t=M){if(Array.isArray(e))return e.map(r=>We(r,t));if(typeof e!="object")return e;if("metadata"in e){let r=xn(e.metadata),n=e.typed_value&&Ee(e.typed_value,r,t),i=e.value&&fe(Ie(e.value),r,t);return n&&i?{...i,...n}:n??i}return e}function Ee(e,t,r){if(e instanceof Date)return e;if(e&&typeof e=="object"&&!Array.isArray(e)&&!(e instanceof Uint8Array)){if("typed_value"in e&&e.typed_value!==null&&e.typed_value!==void 0)return Ee(e.typed_value,t,r);if("value"in e&&e.value instanceof Uint8Array)return fe(Ie(e.value),t,r);if("typed_value"in e||"value"in e)return null;let n={};for(let[i,o]of Object.entries(e))t.dictionary.includes(i)&&(n[i]=Ee(o,t,r));return n}return e instanceof Uint8Array?fe(Ie(e),t,r):Array.isArray(e)?e.map(n=>Ee(n,t,r)):e}function Ie(e){return{view:new DataView(e.buffer,e.byteOffset,e.byteLength),offset:0}}function xn(e){let t=Dt.get(e.buffer);t||(t=new Map,Dt.set(e.buffer,t));let r=`${e.byteOffset}:${e.byteLength}`,n=t.get(r);if(n)return n;let i=Ie(e),o=i.view.getUint8(i.offset++),f=o&15;if(f!==1)throw new Error(`parquet unsupported variant metadata version: ${f}`);let s=(o>>4&1)===1,l=(o>>6&3)+1,d=V(i,l),c=new Array(d+1);for(let p=0;p<c.length;p++)c[p]=V(i,l);let a=i.offset,u=new Array(d);for(let p=0;p<d;p++){let g=c[p],y=c[p+1],h=new Uint8Array(e.buffer,e.byteOffset+a+g,y-g);u[p]=ze.decode(h)}let m={dictionary:u,sorted:s};return t.set(r,m),m}function V(e,t){let r=0;for(let n=0;n<t;n++)r|=e.view.getUint8(e.offset+n)<<n*8;return e.offset+=t,r}function fe(e,t,r){let n=e.view.getUint8(e.offset++),i=n&3,o=n>>2;if(i===0)return bn(e,o,r);if(i===2)return vn(e,o,t,r);if(i===3)return Tn(e,o,t,r);let f=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,o);return e.offset+=o,ze.decode(f)}function bn(e,t,r){switch(t){case 0:return null;case 1:return!0;case 2:return!1;case 3:{let n=e.view.getInt8(e.offset);return e.offset+=1,n}case 4:{let n=e.view.getInt16(e.offset,!0);return e.offset+=2,n}case 5:{let n=e.view.getInt32(e.offset,!0);return e.offset+=4,n}case 6:{let n=e.view.getBigInt64(e.offset,!0);return e.offset+=8,n}case 7:{let n=e.view.getFloat64(e.offset,!0);return e.offset+=8,n}case 8:return Ve(e,4);case 9:return Ve(e,8);case 10:return Ve(e,16);case 11:{let n=e.view.getInt32(e.offset,!0);return e.offset+=4,r.dateFromDays(n)}case 12:case 13:{let n=e.view.getBigInt64(e.offset,!0);return e.offset+=8,r.timestampFromMicroseconds(n)}case 14:{let n=e.view.getFloat32(e.offset,!0);return e.offset+=4,n}case 15:return Ct(e);case 16:{let n=Ct(e);return ze.decode(n)}case 17:{let n=e.view.getBigInt64(e.offset,!0);return e.offset+=8,n}case 18:case 19:{let n=e.view.getBigInt64(e.offset,!0);return e.offset+=8,r.timestampFromNanoseconds(n)}case 20:{let n=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,16);e.offset+=16;let i=Array.from(n,o=>o.toString(16).padStart(2,"0")).join("");return`${i.slice(0,8)}-${i.slice(8,12)}-${i.slice(12,16)}-${i.slice(16,20)}-${i.slice(20)}`}default:throw new Error(`parquet unsupported variant primitive type: ${t}`)}}function vn(e,t,r,n){let i=(t&3)+1,o=(t>>2&3)+1,s=t>>4&1?V(e,4):e.view.getUint8(e.offset++),l=new Array(s);for(let a=0;a<s;a++)l[a]=V(e,o);let d=new Array(s+1);for(let a=0;a<d.length;a++)d[a]=V(e,i);let c={};for(let a=0;a<s;a++){let u=r.dictionary[l[a]],m={view:e.view,offset:e.offset+d[a]};c[u]=fe(m,r,n)}return e.offset+=d[d.length-1],c}function Tn(e,t,r,n){let i=t&3,o=t>>2&1,f=i+1,s=V(e,o?4:1),l=new Array(s+1);for(let a=0;a<l.length;a++)l[a]=V(e,f);let d=e.offset,c=new Array(s);for(let a=0;a<s;a++){let u={view:e.view,offset:d+l[a]};c[a]=fe(u,r,n)}return e.offset=d+l[l.length-1],c}function Ve(e,t){let r=e.view.getUint8(e.offset);e.offset+=1;let n;if(t===4)n=BigInt(e.view.getInt32(e.offset,!0)),e.offset+=4;else if(t===8)n=e.view.getBigInt64(e.offset,!0),e.offset+=8;else{let i=e.view.getBigUint64(e.offset,!0);n=e.view.getBigInt64(e.offset+8,!0)<<64n|i,e.offset+=16}return Number(n)*10**-r}function Ct(e){let t=e.view.getUint32(e.offset,!0);e.offset+=4;let r=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t,r}function He(e,t,r,n,i){let o=ne(i);if(!t?.length&&!r.length){if(!o||!n.length)return n;t=new Array(n.length).fill(o)}let f=t?.length||r.length,s=i.map(({element:p})=>p.repetition_type),l=0,d=[e],c=e,a=0,u=0,m=0;if(r[0])for(;a<s.length-2&&m<r[0];)a++,s[a]!=="REQUIRED"&&(c=c.at(-1),d.push(c),u++),s[a]==="REPEATED"&&m++;for(let p=0;p<f;p++){let g=t?.length?t[p]:o,y=r[p];for(;a&&(y<m||s[a]!=="REPEATED");)s[a]!=="REQUIRED"&&(d.pop(),u--),s[a]==="REPEATED"&&m--,a--;for(c=d.at(-1);(a<s.length-2||s[a+1]==="REPEATED")&&(u<g||s[a+1]==="REQUIRED");){if(a++,s[a]!=="REQUIRED"){let h=[];c.push(h),c=h,d.push(h),u++}s[a]==="REPEATED"&&m++}g===o?c.push(n[l++]):a===s.length-2?c.push(null):c.push([])}if(!e.length)for(let p=0;p<o;p++){let g=[];c.push(g),c=g}return e}function X(e,t,r,n=0){let i=t.path.join("."),o=t.element.repetition_type==="OPTIONAL",f=o?n+1:n;if(pt(t)){let s=t.children[0],l=f;s.children.length===1&&(s=s.children[0],l++),X(e,s,r,l);let d=s.path.join("."),c=e.get(d);if(!c)throw new Error("parquet list column missing values");o&&xe(c,n),e.set(i,c),e.delete(d);return}if(mt(t)){let s=t.children[0].element.name;X(e,t.children[0].children[0],r,f+1),X(e,t.children[0].children[1],r,f+1);let l=e.get(`${i}.${s}.key`),d=e.get(`${i}.${s}.value`);if(!l)throw new Error("parquet map column missing keys");if(!d)throw new Error("parquet map column missing values");if(l.length!==d.length)throw new Error("parquet map column key/value length mismatch");let c=$t(l,d,f);o&&xe(c,n),e.delete(`${i}.${s}.key`),e.delete(`${i}.${s}.value`),e.set(i,c);return}if(t.children.length){let s=t.element.repetition_type==="REQUIRED"?n:n+1,l={};for(let c of t.children){X(e,c,r,s);let a=e.get(c.path.join("."));if(!a)throw new Error("parquet struct missing child data");l[c.element.name]=a}for(let c of t.children)e.delete(c.path.join("."));let d=Ft(l,s);t.element.logical_type?.type==="VARIANT"&&(d=We(d,r)),o&&xe(d,n),e.set(i,d)}}function xe(e,t){for(let r=0;r<e.length;r++)t?xe(e[r],t-1):e[r]=e[r][0]}function $t(e,t,r){let n=[];for(let i=0;i<e.length;i++)if(r)n.push($t(e[i],t[i],r-1));else if(e[i]){let o={};for(let f=0;f<e[i].length;f++){let s=t[i][f];o[e[i][f]]=s===void 0?null:s}n.push(o)}else n.push(void 0);return n}function Ft(e,t){let r=Object.keys(e),n=e[r[0]]?.length,i=[];for(let o=0;o<n;o++){let f={};for(let s of r){if(e[s].length!==n)throw new Error("parquet struct parsing error");f[s]=e[s][o]}t?i.push(Ft(f,t-1)):i.push(f)}return i}function ee(e,t,r){let n=r instanceof Int32Array,i=U(e),o=U(e);U(e);let f=ge(e),s=0;r[s++]=n?Number(f):f;let l=i/o;for(;s<t;){let d=ge(e),c=new Uint8Array(o);for(let a=0;a<o;a++)c[a]=e.view.getUint8(e.offset++);for(let a=0;a<o&&s<t;a++){let u=BigInt(c[a]);if(u){let m=0n,p=l,g=(1n<<u)-1n;for(;p&&s<t;){let y=BigInt(e.view.getUint8(e.offset))>>m&g;for(m+=u;m>=8;)m-=8n,e.offset++,m&&(y|=BigInt(e.view.getUint8(e.offset))<<u-m&g);let h=d+y;f+=h,r[s++]=n?Number(f):f,p--}p&&(e.offset+=Math.ceil((p*Number(u)+Number(m))/8))}else for(let m=0;m<l&&s<t;m++)f+=d,r[s++]=n?Number(f):f}}}function Ke(e,t,r){let n=new Int32Array(t);ee(e,t,n);for(let i=0;i<t;i++)r[i]=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,n[i]),e.offset+=n[i]}function qt(e,t,r){let n=new Int32Array(t);ee(e,t,n);let i=new Int32Array(t);ee(e,t,i);for(let o=0;o<t;o++){let f=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,i[o]);n[o]?(r[o]=new Uint8Array(n[o]+i[o]),r[o].set(r[o-1].subarray(0,n[o])),r[o].set(f,n[o])):r[o]=f,e.offset+=i[o]}}function C(e,t,r,n){n===void 0&&(n=e.view.getUint32(e.offset,!0),e.offset+=4);let i=e.offset,o=0;for(;o<r.length;){let f=U(e);if(f&1)o=Ln(e,f,t,r,o);else{let s=f>>>1;Rn(e,s,t,r,o),o+=s}}e.offset=i+n}function Rn(e,t,r,n,i){let o=r+7>>3,f=0;for(let s=0;s<o;s++)f|=e.view.getUint8(e.offset++)<<(s<<3);for(let s=0;s<t;s++)n[i+s]=f}function Ln(e,t,r,n,i){let o=t>>1<<3,f=(1<<r)-1,s=0;if(e.offset<e.view.byteLength)s=e.view.getUint8(e.offset++);else if(f)throw new Error(`parquet bitpack offset ${e.offset} out of range`);let l=8,d=0;for(;o;)d>8?(d-=8,l-=8,s>>>=8):l-d<r?(s|=e.view.getUint8(e.offset)<<l,e.offset++,l+=8):(i<n.length&&(n[i++]=s>>d&f),o--,d+=r);return i}function Ze(e,t,r,n){let i=Bn(r,n),o=new Uint8Array(t*i);for(let f=0;f<i;f++)for(let s=0;s<t;s++)o[s*i+f]=e.view.getUint8(e.offset++);if(r==="FLOAT")return new Float32Array(o.buffer);if(r==="DOUBLE")return new Float64Array(o.buffer);if(r==="INT32")return new Int32Array(o.buffer);if(r==="INT64")return new BigInt64Array(o.buffer);if(r==="FIXED_LEN_BYTE_ARRAY"){let f=new Array(t);for(let s=0;s<t;s++)f[s]=o.subarray(s*i,(s+1)*i);return f}throw new Error(`parquet byte_stream_split unsupported type: ${r}`)}function Bn(e,t){switch(e){case"INT32":case"FLOAT":return 4;case"INT64":case"DOUBLE":return 8;case"FIXED_LEN_BYTE_ARRAY":if(!t)throw new Error("parquet byteWidth missing type_length");return t;default:throw new Error(`parquet unsupported type: ${e}`)}}function se(e,t,r,n){if(r===0)return[];if(t==="BOOLEAN")return Sn(e,r);if(t==="INT32")return Nn(e,r);if(t==="INT64")return Pn(e,r);if(t==="INT96")return On(e,r);if(t==="FLOAT")return Mn(e,r);if(t==="DOUBLE")return Un(e,r);if(t==="BYTE_ARRAY")return Dn(e,r);if(t==="FIXED_LEN_BYTE_ARRAY"){if(!n)throw new Error("parquet missing fixed length");return Cn(e,r,n)}else throw new Error(`parquet unhandled type: ${t}`)}function Sn(e,t){let r=new Array(t);for(let n=0;n<t;n++){let i=e.offset+(n/8|0),o=n%8,f=e.view.getUint8(i);r[n]=(f&1<<o)!==0}return e.offset+=Math.ceil(t/8),r}function Nn(e,t){let r=(e.view.byteOffset+e.offset)%4?new Int32Array(be(e.view.buffer,e.view.byteOffset+e.offset,t*4)):new Int32Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t*4,r}function Pn(e,t){let r=(e.view.byteOffset+e.offset)%8?new BigInt64Array(be(e.view.buffer,e.view.byteOffset+e.offset,t*8)):new BigInt64Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t*8,r}function On(e,t){let r=new Array(t);for(let n=0;n<t;n++){let i=e.view.getBigInt64(e.offset+n*12,!0),o=e.view.getInt32(e.offset+n*12+8,!0);r[n]=BigInt(o)<<64n|i}return e.offset+=t*12,r}function Mn(e,t){let r=(e.view.byteOffset+e.offset)%4?new Float32Array(be(e.view.buffer,e.view.byteOffset+e.offset,t*4)):new Float32Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t*4,r}function Un(e,t){let r=(e.view.byteOffset+e.offset)%8?new Float64Array(be(e.view.buffer,e.view.byteOffset+e.offset,t*8)):new Float64Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t*8,r}function Dn(e,t){let r=new Array(t);for(let n=0;n<t;n++){let i=e.view.getUint32(e.offset,!0);e.offset+=4,r[n]=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,i),e.offset+=i}return r}function Cn(e,t,r){let n=new Array(t);for(let i=0;i<t;i++)n[i]=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,r),e.offset+=r;return n}function be(e,t,r){let n=new ArrayBuffer(r);return new Uint8Array(n).set(new Uint8Array(e,t,r)),n}var $n=[0,255,65535,16777215,4294967295];function kt(e,t,r,n,i){for(let o=0;o<i;o++)r[n+o]=e[t+o]}function Yt(e,t){let r=e.byteLength,n=t.byteLength,i=0,o=0;for(;i<r;){let f=e[i];if(i++,f<128)break}if(n&&i>=r)throw new Error("invalid snappy length header");for(;i<r;){let f=e[i],s=0;if(i++,i>=r)throw new Error("missing eof marker");if((f&3)===0){let l=(f>>>2)+1;if(l>60){if(i+3>=r)throw new Error("snappy error literal pos + 3 >= inputLength");let d=l-60;l=e[i]+(e[i+1]<<8)+(e[i+2]<<16)+(e[i+3]<<24),l=(l&$n[d])+1,i+=d}if(i+l>r)throw new Error("snappy error literal exceeds input length");kt(e,i,t,o,l),i+=l,o+=l}else{let l=0;switch(f&3){case 1:s=(f>>>2&7)+4,l=e[i]+(f>>>5<<8),i++;break;case 2:if(r<=i+1)throw new Error("snappy error end of input");s=(f>>>2)+1,l=e[i]+(e[i+1]<<8),i+=2;break;case 3:if(r<=i+3)throw new Error("snappy error end of input");s=(f>>>2)+1,l=e[i]+(e[i+1]<<8)+(e[i+2]<<16)+(e[i+3]<<24),i+=4;break;default:break}if(l===0||isNaN(l))throw new Error(`invalid offset ${l} pos ${i} inputLength ${r}`);if(l>o)throw new Error("cannot copy from before start of buffer");kt(t,o-l,t,o,s),o+=s}}if(o!==n)throw new Error("premature end of input")}function Gt(e,t,{type:r,element:n,schemaPath:i}){let o=new DataView(e.buffer,e.byteOffset,e.byteLength),f={view:o,offset:0},s,l=Fn(f,t,i),{definitionLevels:d,numNulls:c}=qn(f,t,i),a=t.num_values-c;if(t.encoding==="PLAIN")s=se(f,r,a,n.type_length);else if(t.encoding==="PLAIN_DICTIONARY"||t.encoding==="RLE_DICTIONARY"||t.encoding==="RLE"){let u=r==="BOOLEAN"?1:o.getUint8(f.offset++);u?(s=new Array(a),r==="BOOLEAN"?(C(f,u,s),s=s.map(m=>!!m)):C(f,u,s,o.byteLength-f.offset)):s=new Uint8Array(a)}else if(t.encoding==="BYTE_STREAM_SPLIT")s=Ze(f,a,r,n.type_length);else if(t.encoding==="DELTA_BINARY_PACKED")s=r==="INT32"?new Int32Array(a):new BigInt64Array(a),ee(f,a,s);else if(t.encoding==="DELTA_LENGTH_BYTE_ARRAY")s=new Array(a),Ke(f,a,s);else throw new Error(`parquet unsupported encoding: ${t.encoding}`);return{definitionLevels:d,repetitionLevels:l,dataPage:s}}function Fn(e,t,r){if(r.length>1){let n=De(r);if(n){let i=new Array(t.num_values);return C(e,Te(n),i),i}}return[]}function qn(e,t,r){let n=ne(r);if(!n)return{definitionLevels:[],numNulls:0};let i=new Array(t.num_values);C(e,Te(n),i);let o=t.num_values;for(let f of i)f===n&&o--;return o===0&&(i.length=0),{definitionLevels:i,numNulls:o}}function ve(e,t,r,n){let i,o=n?.[r];if(r==="UNCOMPRESSED")i=e;else if(o)i=o(e,t);else if(r==="SNAPPY")i=new Uint8Array(t),Yt(e,i);else throw new Error(`parquet unsupported compression codec: ${r}`);if(i?.length!==t)throw new Error(`parquet decompressed page length ${i?.length} does not match header ${t}`);return i}function jt(e,t,r){let i={view:new DataView(e.buffer,e.byteOffset,e.byteLength),offset:0},{type:o,element:f,schemaPath:s,codec:l,compressors:d}=r,c=t.data_page_header_v2;if(!c)throw new Error("parquet data page header v2 is undefined");let a=kn(i,c,s);i.offset=c.repetition_levels_byte_length;let u=Yn(i,c,s),m=t.uncompressed_page_size-c.definition_levels_byte_length-c.repetition_levels_byte_length,p=e.subarray(i.offset);c.is_compressed!==!1&&(p=ve(p,m,l,d));let g=new DataView(p.buffer,p.byteOffset,p.byteLength),y={view:g,offset:0},h,_=c.num_values-c.num_nulls;if(c.encoding==="PLAIN")h=se(y,o,_,f.type_length);else if(c.encoding==="RLE")h=new Array(_),C(y,1,h),h=h.map(w=>!!w);else if(c.encoding==="PLAIN_DICTIONARY"||c.encoding==="RLE_DICTIONARY"){let w=g.getUint8(y.offset++);h=new Array(_),C(y,w,h,m-1)}else if(c.encoding==="DELTA_BINARY_PACKED")h=o==="INT32"?new Int32Array(_):new BigInt64Array(_),ee(y,_,h);else if(c.encoding==="DELTA_LENGTH_BYTE_ARRAY")h=new Array(_),Ke(y,_,h);else if(c.encoding==="DELTA_BYTE_ARRAY")h=new Array(_),qt(y,_,h);else if(c.encoding==="BYTE_STREAM_SPLIT")h=Ze(y,_,o,f.type_length);else throw new Error(`parquet unsupported encoding: ${c.encoding}`);return{definitionLevels:u,repetitionLevels:a,dataPage:h}}function kn(e,t,r){let n=De(r);if(!n)return[];let i=new Array(t.num_values);return C(e,Te(n),i,t.repetition_levels_byte_length),i}function Yn(e,t,r){let n=ne(r);if(n){let i=new Array(t.num_values);return C(e,Te(n),i,t.definition_levels_byte_length),i}}function Te(e){return 32-Math.clz32(e)}function Je(e,{groupStart:t,selectStart:r,selectEnd:n},i,o){let{pathInSchema:f,schemaPath:s}=i,l=Ce(s),d=[],c,a,u=0,m=0,p=o&&(()=>{a&&o({pathInSchema:f,columnData:a,rowStart:t+u-a.length,rowEnd:t+u})});for(;(l?u<n:e.offset<e.view.byteLength-1)&&!(e.offset>=e.view.byteLength-1);){let g=Gn(e);if(g.type==="DICTIONARY_PAGE"){let{data:y}=Vt(e,g,i,c,void 0,0);y&&(c=Oe(y,i))}else{let y=a?.length||0,h=Vt(e,g,i,c,a,r-u);h.skipped?(d.length||(m+=h.skipped),u+=h.skipped):h.data&&a===h.data?u+=h.data.length-y:h.data&&h.data.length&&(p?.(),d.push(h.data),u+=h.data.length,a=h.data)}}return p?.(),{data:d,skipped:m}}function Vt(e,t,r,n,i,o){let{type:f,element:s,schemaPath:l,codec:d,compressors:c}=r,a=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,t.compressed_page_size);if(e.offset+=t.compressed_page_size,t.type==="DATA_PAGE"){let u=t.data_page_header;if(!u)throw new Error("parquet data page header is undefined");if(o>u.num_values&&Ce(l))return{skipped:u.num_values};let m=ve(a,Number(t.uncompressed_page_size),d,c),{definitionLevels:p,repetitionLevels:g,dataPage:y}=Gt(m,u,r),h=Pe(y,n,u.encoding,r),_=Array.isArray(i)?i:[];return{skipped:0,data:He(_,p,g,h,l)}}else if(t.type==="DATA_PAGE_V2"){let u=t.data_page_header_v2;if(!u)throw new Error("parquet data page header v2 is undefined");if(o>u.num_rows)return{skipped:u.num_values};let{definitionLevels:m,repetitionLevels:p,dataPage:g}=jt(a,t,r),y=Pe(g,n,u.encoding,r),h=Array.isArray(i)?i:[];return{skipped:0,data:He(h,m,p,y,l)}}else if(t.type==="DICTIONARY_PAGE"){let u=t.dictionary_page_header;if(!u)throw new Error("parquet dictionary page header is undefined");let m=ve(a,Number(t.uncompressed_page_size),d,c),p={view:new DataView(m.buffer,m.byteOffset,m.byteLength),offset:0};return{skipped:0,data:se(p,f,u.num_values,s.type_length)}}else throw new Error(`parquet unsupported page type: ${t.type}`)}function Gn(e){let t=N(e),r=de[t.field_1],n=t.field_2,i=t.field_3,o=t.field_4,f=t.field_5&&{num_values:t.field_5.field_1,encoding:O[t.field_5.field_2],definition_level_encoding:O[t.field_5.field_3],repetition_level_encoding:O[t.field_5.field_4],statistics:t.field_5.field_5&&{max:t.field_5.field_5.field_1,min:t.field_5.field_5.field_2,null_count:t.field_5.field_5.field_3,distinct_count:t.field_5.field_5.field_4,max_value:t.field_5.field_5.field_5,min_value:t.field_5.field_5.field_6}},s=t.field_6,l=t.field_7&&{num_values:t.field_7.field_1,encoding:O[t.field_7.field_2],is_sorted:t.field_7.field_3},d=t.field_8&&{num_values:t.field_8.field_1,num_nulls:t.field_8.field_2,num_rows:t.field_8.field_3,encoding:O[t.field_8.field_4],definition_levels_byte_length:t.field_8.field_5,repetition_levels_byte_length:t.field_8.field_6,is_compressed:t.field_8.field_7===void 0?!0:t.field_8.field_7,statistics:t.field_8.field_8};return{type:r,uncompressed_page_size:n,compressed_page_size:i,crc:o,data_page_header:f,index_page_header:s,dictionary_page_header:l,data_page_header_v2:d}}function Wt(e,{metadata:t},r){let n=[];for(let i of r.chunks){let{path_in_schema:o}=i.columnMetadata,f=_e(t.schema,o),s={pathInSchema:o,element:f[f.length-1].element,schemaPath:f,...e,...i.columnMetadata,parsers:{...M,...e.parsers}},{startByte:l,endByte:d}=i.range;"pageLocations"in i?n.push({pathInSchema:o,data:zt(e,r,i,i.pageLocations,s)}):"offsetIndex"in i?n.push({pathInSchema:o,data:Promise.resolve(e.file.slice(i.offsetIndex.startByte,i.offsetIndex.endByte)).then(c=>{let a=ie({view:new DataView(c),offset:0}).page_locations;return zt(e,r,i,a,s)})}):n.push({pathInSchema:o,data:Promise.resolve(e.file.slice(l,d)).then(c=>{let a={view:new DataView(c),offset:0};return Je(a,r,s,e.onPage)})})}return{groupStart:r.groupStart,groupRows:r.groupRows,selectStart:r.selectStart,selectEnd:r.selectEnd,asyncColumns:n}}async function zt(e,t,r,n,i){let{data_page_offset:o,dictionary_page_offset:f}=r.columnMetadata,{selectStart:s,selectEnd:l}=t,{startByte:d,endByte:c}=r.range,a=-1,u=f||o<n[0].offset;for(let _=0;_<n.length;_++){let w=n[_],A=Number(w.first_row_index),I=_+1<n.length?Number(n[_+1].first_row_index):t.groupRows;a<0&&I>s&&(d=Number(w.offset),a=A),A<l&&(c=Number(w.offset)+w.compressed_page_size)}a<0&&(a=0);let m;if(u&&a){let _=Number(n[0].offset)-r.range.startByte,[w,A]=await Promise.all([e.file.slice(r.range.startByte,Number(n[0].offset)),e.file.slice(d,c)]),I=new Uint8Array(_+A.byteLength);I.set(new Uint8Array(w,0,_)),I.set(new Uint8Array(A),_),m=new DataView(I.buffer)}else u?m=new DataView(await e.file.slice(r.range.startByte,c)):m=new DataView(await e.file.slice(d,c));let p={view:m,offset:0},g=a?{...t,groupStart:t.groupStart+a,selectStart:t.selectStart-a,selectEnd:t.selectEnd-a}:t,{data:y,skipped:h}=Je(p,g,i,e.onPage);return{data:y,skipped:a+h}}async function Qe({asyncColumns:e},t,r,n,i){let o=await Promise.all(e.map(a=>a.data.then(({skipped:u,data:m})=>({skipped:u,data:Ge(m)})))),f=r-t;if(i==="object"){let a=Array(f);for(let u=0;u<f;u++){let m={};for(let p=0;p<e.length;p++){let{data:g,skipped:y}=o[p];m[e[p].pathInSchema[0]]=g[t+u-y]}a[u]=m}return a}let s=e.map(a=>a.pathInSchema[0]).filter(a=>!n||n.includes(a)),l=n??s,d=l.map(a=>e.findIndex(u=>u.pathInSchema[0]===a)),c=Array(f);for(let a=0;a<f;a++){let u=Array(e.length);for(let m=0;m<l.length;m++){let p=d[m];if(p<0)throw new Error(`parquet column not found: ${l[m]}`);let{data:g,skipped:y}=o[p];u[m]=g[t+a-y]}c[a]=u}return c}function Xe(e,t,r){let{asyncColumns:n}=e,i={...M,...r},o=[];for(let f of t.children)if(f.children.length){let s=n.filter(l=>l.pathInSchema[0]===f.element.name);if(!s.length)continue;o.push({pathInSchema:f.path,data:(async()=>{let l=await Promise.all(s.map(p=>p.data)),d=new Map,c=l.map(({data:p})=>Ge(p)),a=Math.max(e.selectStart??0,...l.map(p=>p.skipped)),u=Math.min(e.selectEnd??1/0,...l.map((p,g)=>p.skipped+c[g].length));for(let p=0;p<s.length;p++){let g=a-l[p].skipped,y=Math.max(0,u-a);d.set(s[p].pathInSchema.join("."),c[p].slice(g,g+y))}X(d,f,i);let m=d.get(f.element.name);if(!m)throw new Error("parquet column data not assembled");return{data:[m],skipped:a}})()})}else{let s=n.find(l=>l.pathInSchema[0]===f.element.name);s&&o.push(s)}return{...e,asyncColumns:o}}async function Ht(e){let t=await jn(e);return{options:t,plan:St(t)}}async function jn(e){let t=e.metadata??await G(e.file,e),r=R(t).children.map(f=>f.element.name),i=Ae(e.filter).filter(f=>!r.includes(f));if(i.length)throw new Error(`parquet filter columns not found: ${i.join(", ")}`);if(e.columns){let f=e.columns.filter(s=>!r.includes(s));if(f.length)throw new Error(`parquet column not found: ${f[0]}`)}let o={...e,metadata:t};return o=await Vn(o),o=await zn(o),o}function Kt(e,t){let r={...e,file:je(e.file,t)};return t.groups.map(n=>Wt(r,t,n))}async function Vn(e){if(!e.useBloomFilters||!e.filter||!e.metadata)return e;let t=R(e.metadata),r={};for(let i of t.children)r[i.element.name]=i.element;let n=await Ot({file:e.file,metadata:e.metadata,filter:e.filter,filterStrict:e.filterStrict});return{...e,bloomFiltersByGroup:n,schemaElements:r}}async function zn(e){if(!e.usePageIndex||!e.filter||!e.metadata)return e;let{pageRangesByGroup:t,pageLocationsByGroup:r}=await Mt({file:e.file,metadata:e.metadata,filter:e.filter,filterStrict:e.filterStrict,rowStart:e.rowStart,rowEnd:e.rowEnd,columns:e.columns,bloomFiltersByGroup:e.bloomFiltersByGroup,schemaElements:e.schemaElements,parsers:e.parsers});return{...e,pageRangesByGroup:t,pageLocationsByGroup:r}}var Zt=Symbol("rowIndex");async function Re(e){e.metadata??(e.metadata=await G(e.file,e));let{rowStart:t=0,rowEnd:r,columns:n,onChunk:i,onComplete:o,rowFormat:f,filter:s,filterStrict:l=!0}=e;if(s&&f!=="object")throw new Error('parquet filter requires rowFormat: "object"');if(e.includeRowIndex&&f!=="object")throw new Error('parquet includeRowIndex requires rowFormat: "object"');let d=Ae(s),c=n;if(n&&d.length){let _=new Set(n),w=d.filter(A=>!_.has(A));w.length&&(c=[...n,...w])}let a=c===n?e:{...e,columns:c},u=await Ht(a),m=u.options,p=c!==n,g=Kt(m,u.plan);if(!o&&!i){await et(g);return}if(!m.metadata)throw new Error("parquet requires metadata");let y=R(m.metadata),h=g.map(_=>Xe(_,y,e.parsers));if(i)for(let _ of h)for(let w of _.asyncColumns)w.data.then(({data:A,skipped:I})=>{let x=_.groupStart+I;for(let E of A)i({columnName:w.pathInSchema[0],columnData:E,rowStart:x,rowEnd:x+E.length}),x+=E.length},()=>{});if(o){await et(h);let _=[];for(let w of h){let A=w.selectStart??Math.max(t-w.groupStart,0),I=w.selectEnd??Math.min((r??1/0)-w.groupStart,w.groupRows),x=f==="object"?await Qe(w,A,I,c,"object"):await Qe(w,A,I,n,"array");if(e.includeRowIndex)for(let E=0;E<x.length;E++)Object.defineProperty(x[E],Zt,{value:w.groupStart+A+E});if(s){for(let E of x)if(F(E,s,l)){if(p&&n)for(let L of d)n.includes(L)||delete E[L];_.push(E)}}else Ye(_,x)}o(_)}else await et(h)}async function et(e){let t=e.flatMap(i=>i.asyncColumns.map(o=>o.data)),n=(await Promise.allSettled(t)).find(i=>i.status==="rejected");if(n)throw n.reason}function tt(e){return new Promise((t,r)=>{Re({...e,rowFormat:"object",onComplete:t}).catch(r)})}return fn(Wn);})();
+var hyparquet=(()=>{var Le=Object.defineProperty;var en=Object.getOwnPropertyDescriptor;var tn=Object.getOwnPropertyNames;var nn=Object.prototype.hasOwnProperty;var rn=(e,t)=>{for(var r in t)Le(e,r,{get:t[r],enumerable:!0})},on=(e,t,r,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let i of tn(t))!nn.call(e,i)&&i!==r&&Le(e,i,{get:()=>t[i],enumerable:!(n=en(t,i))||n.enumerable});return e};var fn=(e)=>on(Le({},"__esModule",{value:!0}),e);var Wn={};rn(Wn,{parquetMetadata:()=>re,parquetMetadataAsync:()=>G,parquetRead:()=>Re,parquetReadObjects:()=>tt,parquetSchema:()=>R});var Be=["BOOLEAN","INT32","INT64","INT96","FLOAT","DOUBLE","BYTE_ARRAY","FIXED_LEN_BYTE_ARRAY"],O=["PLAIN","GROUP_VAR_INT","PLAIN_DICTIONARY","RLE","BIT_PACKED","DELTA_BINARY_PACKED","DELTA_LENGTH_BYTE_ARRAY","DELTA_BYTE_ARRAY","RLE_DICTIONARY","BYTE_STREAM_SPLIT"],ot=["REQUIRED","OPTIONAL","REPEATED"],ft=["UTF8","MAP","MAP_KEY_VALUE","LIST","ENUM","DECIMAL","DATE","TIME_MILLIS","TIME_MICROS","TIMESTAMP_MILLIS","TIMESTAMP_MICROS","UINT_8","UINT_16","UINT_32","UINT_64","INT_8","INT_16","INT_32","INT_64","JSON","BSON","INTERVAL"],st=["UNCOMPRESSED","SNAPPY","GZIP","LZO","BROTLI","LZ4","ZSTD","LZ4_RAW"],de=["DATA_PAGE","INDEX_PAGE","DICTIONARY_PAGE","DATA_PAGE_V2"],at=["UNORDERED","ASCENDING","DESCENDING"],lt=["SPHERICAL","VINCENTY","THOMAS","ANDOYER","KARNEY"];function me(e){let t=pe(e);if(t.type===1)return{type:"Point",coordinates:Se(e,t)};if(t.type===2)return{type:"LineString",coordinates:Ne(e,t)};if(t.type===3)return{type:"Polygon",coordinates:ct(e,t)};if(t.type===4){let r=[];for(let n=0;n<t.count;n++)r.push(Se(e,pe(e)));return{type:"MultiPoint",coordinates:r}}else if(t.type===5){let r=[];for(let n=0;n<t.count;n++)r.push(Ne(e,pe(e)));return{type:"MultiLineString",coordinates:r}}else if(t.type===6){let r=[];for(let n=0;n<t.count;n++)r.push(ct(e,pe(e)));return{type:"MultiPolygon",coordinates:r}}else if(t.type===7){let r=[];for(let n=0;n<t.count;n++)r.push(me(e));return{type:"GeometryCollection",geometries:r}}else throw new Error(`Unsupported geometry type: ${t.type}`)}function pe(e){let{view:t}=e,r=t.getUint8(e.offset++)===1,n=t.getUint32(e.offset,r);e.offset+=4;let i=n%1e3,o=Math.floor(n/1e3),f=0;i>1&&i<=7&&(f=t.getUint32(e.offset,r),e.offset+=4);let s=2;return o&&s++,o===3&&s++,{littleEndian:r,type:i,dim:s,count:f}}function Se(e,t){let r=[];for(let n=0;n<t.dim;n++){let i=e.view.getFloat64(e.offset,t.littleEndian);e.offset+=8,r.push(i)}return r}function Ne(e,t){let r=[];for(let n=0;n<t.count;n++)r.push(Se(e,t));return r}function ct(e,t){let{view:r}=e,n=[];for(let i=0;i<t.count;i++){let o=r.getUint32(e.offset,t.littleEndian);e.offset+=4,n.push(Ne(e,{...t,count:o}))}return n}var ut=new TextDecoder,M={timestampFromMilliseconds(e){return new Date(Number(e))},timestampFromMicroseconds(e){return new Date(Number(e/1000n))},timestampFromNanoseconds(e){return new Date(Number(e/1000000n))},dateFromDays(e){return new Date(e*864e5)},stringFromBytes(e){return e&&ut.decode(e)},jsonFromBytes(e){return e&&JSON.parse(ut.decode(e))},geometryFromBytes(e){return e&&me({view:new DataView(e.buffer,e.byteOffset,e.byteLength),offset:0})},geographyFromBytes(e){return e&&me({view:new DataView(e.buffer,e.byteOffset,e.byteLength),offset:0})},uuidFromBytes(e){if(!e)return;let t=Array.from(e,(r)=>r.toString(16).padStart(2,"0")).join("");return t.slice(0,8)+"-"+t.slice(8,12)+"-"+t.slice(12,16)+"-"+t.slice(16,20)+"-"+t.slice(20,32)}};function Pe(e,t,r,n){if(t&&r.endsWith("_DICTIONARY")){let i=e;e instanceof Uint8Array&&!(t instanceof Uint8Array)&&(i=new t.constructor(e.length));for(let o=0;o<e.length;o++)i[o]=t[e[o]];return i}else return Oe(e,n)}function Oe(e,t){let{element:r,parsers:n,utf8:i=!0,schemaPath:o}=t,{type:f,converted_type:s,logical_type:l}=r,d=r.repetition_type!=="REQUIRED";if(o?.some((a)=>a.element.logical_type?.type==="VARIANT")&&f==="BYTE_ARRAY"&&s!=="UTF8"&&l?.type!=="STRING")return e;if(s==="DECIMAL"){let u=10**-(r.scale||0),m=new Array(e.length);for(let p=0;p<m.length;p++)e[p]instanceof Uint8Array?m[p]=Me(e[p])*u:m[p]=Number(e[p])*u;return m}if(!s&&f==="INT96")return Array.from(e).map((a)=>n.timestampFromNanoseconds(sn(a)));if(s==="DATE")return Array.from(e).map((a)=>n.dateFromDays(a));if(s==="TIMESTAMP_MILLIS")return Array.from(e).map((a)=>n.timestampFromMilliseconds(a));if(s==="TIMESTAMP_MICROS")return Array.from(e).map((a)=>n.timestampFromMicroseconds(a));if(s==="JSON")return e.map((a)=>n.jsonFromBytes(a));if(s==="BSON")throw new Error("parquet bson not supported");if(s==="INTERVAL")throw new Error("parquet interval not supported");if(l?.type==="GEOMETRY")return e.map((a)=>n.geometryFromBytes(a));if(l?.type==="GEOGRAPHY")return e.map((a)=>n.geographyFromBytes(a));if(l?.type==="UUID")return e.map((a)=>n.uuidFromBytes(a));if(s==="UTF8"||l?.type==="STRING"||i&&f==="BYTE_ARRAY")return e.map((a)=>n.stringFromBytes(a));if(s==="UINT_64"||l?.type==="INTEGER"&&l.bitWidth===64&&!l.isSigned){if(e instanceof BigInt64Array)return new BigUint64Array(e.buffer,e.byteOffset,e.length);let a=d?new Array(e.length):new BigUint64Array(e.length);for(let u=0;u<a.length;u++)a[u]=e[u];return a}if(s==="UINT_32"||l?.type==="INTEGER"&&l.bitWidth===32&&!l.isSigned){if(e instanceof Int32Array)return new Uint32Array(e.buffer,e.byteOffset,e.length);let a=d?new Array(e.length):new Uint32Array(e.length);for(let u=0;u<a.length;u++)a[u]=e[u]<0?4294967296+e[u]:e[u];return a}if(l?.type==="FLOAT16")return Array.from(e).map(Ue);if(l?.type==="TIMESTAMP"){let{unit:a}=l,u=n.timestampFromMilliseconds;a==="MICROS"&&(u=n.timestampFromMicroseconds),a==="NANOS"&&(u=n.timestampFromNanoseconds);let m=new Array(e.length);for(let p=0;p<m.length;p++)m[p]=u(e[p]);return m}return e}function Me(e){if(!e.length)return 0;let t=0n;for(let n of e)t=t*256n+BigInt(n);let r=e.length*8;return t>=2n**BigInt(r-1)&&(t-=2n**BigInt(r)),Number(t)}function sn(e){let t=(e>>64n)-2440588n,r=e&0xffffffffffffffffn;return t*86400000000000n+r}function Ue(e){if(!e)return;let t=e[1]<<8|e[0],r=t>>15?-1:1,n=t>>10&31,i=t&1023;return n===0?r*2**-14*(i/1024):n===31?i?NaN:r*(1/0):r*2**(n-15)*(1+i/1024)}function dt(e,t,r){let n=e[t],i=[],o=1;if(n.num_children)for(;i.length<n.num_children;){let f=e[t+o],s=dt(e,t+o,[...r,f.name]);o+=s.count,i.push(s)}return{count:o,element:n,children:i,path:r}}function _e(e,t){let r=dt(e,0,[]),n=[r];for(let i of t){let o=r.children.find((f)=>f.element.name===i);if(!o)throw new Error(`parquet schema element not found: ${t}`);n.push(o),r=o}return n}function he(e){let t=[];function r(n){if(n.children.length)for(let i of n.children)r(i);else t.push(n.path.join("."))}return r(e),t}function De(e){let t=0;for(let{element:r}of e)r.repetition_type==="REPEATED"&&t++;return t}function ne(e){let t=0;for(let{element:r}of e.slice(1))r.repetition_type!=="REQUIRED"&&t++;return t}function pt(e){if(!e||e.element.converted_type!=="LIST"||e.children.length>1)return!1;let t=e.children[0];return!(t.children.length>1||t.element.repetition_type!=="REPEATED")}function mt(e){if(!e||e.element.converted_type!=="MAP"||e.children.length>1)return!1;let t=e.children[0];return!(t.children.length!==2||t.element.repetition_type!=="REPEATED"||t.children.find((i)=>i.element.name==="key")?.element.repetition_type==="REPEATED"||t.children.find((i)=>i.element.name==="value")?.element.repetition_type==="REPEATED")}function Ce(e){if(e.length!==2)return!1;let[,t]=e;return!(t.element.repetition_type==="REPEATED"||t.children.length)}function N(e){let t={},r=0;for(;e.offset<e.view.byteLength;){let n=e.view.getUint8(e.offset++),i=n&15;if(i===0)break;let o=n>>4;r=o?r+o:_t(e),t[`field_${r}`]=$e(e,i)}return t}function $e(e,t){switch(t){case 1:return!0;case 2:return!1;case 3:return e.view.getInt8(e.offset++);case 4:case 5:return _t(e);case 6:return ge(e);case 7:{let r=e.view.getFloat64(e.offset,!0);return e.offset+=8,r}case 8:{let r=U(e),n=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,r);return e.offset+=r,n}case 9:{let r=e.view.getUint8(e.offset++),n=r&15,i=r>>4;i===15&&(i=U(e));let o=n===1||n===2,f=new Array(i);for(let s=0;s<i;s++)f[s]=o?$e(e,3)===1:$e(e,n);return f}case 12:return N(e);default:throw new Error(`thrift unhandled type: ${t}`)}}function U(e){let t=0,r=0;for(;;){let n=e.view.getUint8(e.offset++);if(t|=(n&127)<<r,!(n&128))return t;r+=7}}function an(e){let t=0n,r=0n;for(;;){let n=e.view.getUint8(e.offset++);if(t|=BigInt(n&127)<<r,!(n&128))return t;r+=7n}}function _t(e){let t=U(e);return t>>>1^-(t&1)}function ge(e){let t=an(e);return t>>1n^-(t&1n)}function ht(e,t){let r=new Map,n=t?.find(({key:o})=>o==="geo")?.value,i=(n&&JSON.parse(n)?.columns)??{};for(let[o,f]of Object.entries(i)){if(f.encoding!=="WKB")continue;let s=f.edges==="spherical"?"GEOGRAPHY":"GEOMETRY",l=f.crs?.id??f.crs?.ids?.[0],d=l?`${l.authority}:${l.code.toString()}`:void 0;r.set(o,{type:s,crs:d})}for(let o=1;o<e.length;o++){let{logical_type:f,name:s,num_children:l,type:d}=e[o];if(l){o+=l;continue}d==="BYTE_ARRAY"&&!f&&(e[o].logical_type=r.get(s))}}var ln=1<<19,cn=new TextDecoder;function P(e){return e&&cn.decode(e)}async function G(e,{parsers:t,initialFetchSize:r=ln,geoparquet:n=!0}={}){if(!e||!(e.byteLength>=0))throw new Error("parquet expected AsyncBuffer");let i=Math.max(0,e.byteLength-r),o=await e.slice(i,e.byteLength),f=new DataView(o);if(f.getUint32(o.byteLength-4,!0)!==827474256)throw new Error("parquet file invalid (footer != PAR1)");let s=f.getUint32(o.byteLength-8,!0);if(s>e.byteLength-8)throw new Error(`parquet metadata length ${s} exceeds available buffer ${e.byteLength-8}`);if(s+8>r){let l=e.byteLength-s-8,d=await e.slice(l,i),c=new ArrayBuffer(s+8),a=new Uint8Array(c);return a.set(new Uint8Array(d)),a.set(new Uint8Array(o),i-l),re(c,{parsers:t,geoparquet:n})}else return re(o,{parsers:t,geoparquet:n})}function re(e,{parsers:t,geoparquet:r=!0}={}){if(!(e instanceof ArrayBuffer))throw new Error("parquet expected ArrayBuffer");let n=new DataView(e),i={...M,...t};if(n.byteLength<8)throw new Error("parquet file is too short");if(n.getUint32(n.byteLength-4,!0)!==827474256)throw new Error("parquet file invalid (footer != PAR1)");let o=n.byteLength-8,f=n.getUint32(o,!0);if(f>n.byteLength-8)throw new Error(`parquet metadata length ${f} exceeds available buffer ${n.byteLength-8}`);let s=o-f,d=N({view:n,offset:s}),c=d.field_1,a=d.field_2.map((h)=>({type:Be[h.field_1],type_length:h.field_2,repetition_type:ot[h.field_3],name:P(h.field_4),num_children:h.field_5,converted_type:ft[h.field_6],scale:h.field_7,precision:h.field_8,field_id:h.field_9,logical_type:un(h.field_10)})),u=a.filter((h)=>h.type),m=d.field_3,p=d.field_4.map((h)=>({columns:h.field_1.map((_,w)=>({file_path:P(_.field_1),file_offset:_.field_2,meta_data:_.field_3&&{type:Be[_.field_3.field_1],encodings:_.field_3.field_2?.map((A)=>O[A]),path_in_schema:_.field_3.field_3.map(P),codec:st[_.field_3.field_4],num_values:_.field_3.field_5,total_uncompressed_size:_.field_3.field_6,total_compressed_size:_.field_3.field_7,key_value_metadata:_.field_3.field_8?.map((A)=>({key:P(A.field_1),value:P(A.field_2)})),data_page_offset:_.field_3.field_9,index_page_offset:_.field_3.field_10,dictionary_page_offset:_.field_3.field_11,statistics:dn(_.field_3.field_12,u[w],i),encoding_stats:_.field_3.field_13?.map((A)=>({page_type:de[A.field_1],encoding:O[A.field_2],count:A.field_3})),bloom_filter_offset:_.field_3.field_14,bloom_filter_length:_.field_3.field_15,size_statistics:_.field_3.field_16&&{unencoded_byte_array_data_bytes:_.field_3.field_16.field_1,repetition_level_histogram:_.field_3.field_16.field_2,definition_level_histogram:_.field_3.field_16.field_3},geospatial_statistics:_.field_3.field_17&&{bbox:_.field_3.field_17.field_1&&{xmin:_.field_3.field_17.field_1.field_1,xmax:_.field_3.field_17.field_1.field_2,ymin:_.field_3.field_17.field_1.field_3,ymax:_.field_3.field_17.field_1.field_4,zmin:_.field_3.field_17.field_1.field_5,zmax:_.field_3.field_17.field_1.field_6,mmin:_.field_3.field_17.field_1.field_7,mmax:_.field_3.field_17.field_1.field_8},geospatial_types:_.field_3.field_17.field_2}},offset_index_offset:_.field_4,offset_index_length:_.field_5,column_index_offset:_.field_6,column_index_length:_.field_7,crypto_metadata:_.field_8,encrypted_column_metadata:_.field_9})),total_byte_size:h.field_2,num_rows:h.field_3,sorting_columns:h.field_4?.map((_)=>({column_idx:_.field_1,descending:_.field_2,nulls_first:_.field_3})),file_offset:h.field_5,total_compressed_size:h.field_6,ordinal:h.field_7})),g=d.field_5?.map((h)=>({key:P(h.field_1),value:P(h.field_2)})),y=P(d.field_6);return r&&ht(a,g),{version:c,schema:a,num_rows:m,row_groups:p,key_value_metadata:g,created_by:y,metadata_length:f}}function R({schema:e}){return _e(e,[])[0]}function un(e){return e?.field_1?{type:"STRING"}:e?.field_2?{type:"MAP"}:e?.field_3?{type:"LIST"}:e?.field_4?{type:"ENUM"}:e?.field_5?{type:"DECIMAL",scale:e.field_5.field_1,precision:e.field_5.field_2}:e?.field_6?{type:"DATE"}:e?.field_7?{type:"TIME",isAdjustedToUTC:e.field_7.field_1,unit:gt(e.field_7.field_2)}:e?.field_8?{type:"TIMESTAMP",isAdjustedToUTC:e.field_8.field_1,unit:gt(e.field_8.field_2)}:e?.field_10?{type:"INTEGER",bitWidth:e.field_10.field_1,isSigned:e.field_10.field_2}:e?.field_11?{type:"NULL"}:e?.field_12?{type:"JSON"}:e?.field_13?{type:"BSON"}:e?.field_14?{type:"UUID"}:e?.field_15?{type:"FLOAT16"}:e?.field_16?{type:"VARIANT",specification_version:e.field_16.field_1}:e?.field_17?{type:"GEOMETRY",crs:P(e.field_17.field_1)}:e?.field_18?{type:"GEOGRAPHY",crs:P(e.field_18.field_1),algorithm:lt[e.field_18.field_2]}:e}function gt(e){if(e.field_1)return"MILLIS";if(e.field_2)return"MICROS";if(e.field_3)return"NANOS";throw new Error("parquet time unit required")}function dn(e,t,r){return e&&{max:Y(e.field_1,t,r),min:Y(e.field_2,t,r),null_count:e.field_3,distinct_count:e.field_4,max_value:Y(e.field_5,t,r),min_value:Y(e.field_6,t,r),is_max_value_exact:e.field_7,is_min_value_exact:e.field_8}}function Y(e,t,r){let{type:n,converted_type:i,logical_type:o}=t;if(e===void 0)return e;if(n==="BOOLEAN")return e[0]===1;if(n==="BYTE_ARRAY")return r.stringFromBytes(e);let f=new DataView(e.buffer,e.byteOffset,e.byteLength);if(n==="FLOAT"&&f.byteLength===4)return f.getFloat32(0,!0);if(n==="DOUBLE"&&f.byteLength===8)return f.getFloat64(0,!0);if(n==="INT32"&&i==="DECIMAL"&&f.byteLength===4)return f.getInt32(0,!0)*10**-(t.scale||0);if(n==="INT64"&&i==="DECIMAL"&&f.byteLength===8)return Number(f.getBigInt64(0,!0))*10**-(t.scale||0);if(n==="INT32"&&i==="DATE")return r.dateFromDays(f.getInt32(0,!0));if(n==="INT64"&&i==="TIMESTAMP_MILLIS")return r.timestampFromMilliseconds(f.getBigInt64(0,!0));if(n==="INT64"&&i==="TIMESTAMP_MICROS")return r.timestampFromMicroseconds(f.getBigInt64(0,!0));if(n==="INT64"&&o?.type==="TIMESTAMP"&&o?.unit==="NANOS")return r.timestampFromNanoseconds(f.getBigInt64(0,!0));if(n==="INT64"&&o?.type==="TIMESTAMP"&&o?.unit==="MICROS")return r.timestampFromMicroseconds(f.getBigInt64(0,!0));if(n==="INT64"&&o?.type==="TIMESTAMP")return r.timestampFromMilliseconds(f.getBigInt64(0,!0));let s=i?.startsWith("UINT_")||o?.type==="INTEGER"&&!o.isSigned;return n==="INT32"&&s&&f.byteLength===4?f.getUint32(0,!0):n==="INT64"&&s&&f.byteLength===8?f.getBigUint64(0,!0):n==="INT32"&&f.byteLength===4?f.getInt32(0,!0):n==="INT64"&&f.byteLength===8?f.getBigInt64(0,!0):i==="DECIMAL"?Me(e)*10**-(t.scale||0):o?.type==="FLOAT16"?Ue(e):o?.type==="UUID"?r.uuidFromBytes(e):e}function yt(e,t,r=void 0){let n={...M,...r},i=N(e);return{null_pages:i.field_1,min_values:i.field_2.map((o)=>Y(o,t,n)),max_values:i.field_3.map((o)=>Y(o,t,n)),boundary_order:at[i.field_4],null_counts:i.field_5,repetition_level_histograms:i.field_6,definition_level_histograms:i.field_7}}function ie(e){let t=N(e);return{page_locations:t.field_1.map((r)=>({offset:r.field_1,compressed_page_size:r.field_2,first_row_index:r.field_3})),unencoded_byte_array_data_bytes:t.field_2}}var b=0xffffffffffffffffn,j=0x9e3779b185ebca87n,oe=0xc2b2ae3d27d4eb4fn,wt=0x165667b19e3779f9n,Et=0x85ebca77c2b2ae63n,At=0x27d4eb2f165667c5n;function $(e,t){return(e<<t|e>>64n-t)&b}function K(e,t){return e=e+t*oe&b,e=$(e,31n),e*j&b}function ye(e,t){return e^=K(0n,t),e*j+Et&b}function D(e,t=0n){let r=new DataView(e.buffer,e.byteOffset,e.byteLength),n=e.byteLength,i=0,o;if(n>=32){let f=t+j+oe&b,s=t+oe&b,l=t,d=t-j&b;for(;i+32<=n;)f=K(f,r.getBigUint64(i,!0)),i+=8,s=K(s,r.getBigUint64(i,!0)),i+=8,l=K(l,r.getBigUint64(i,!0)),i+=8,d=K(d,r.getBigUint64(i,!0)),i+=8;o=$(f,1n)+$(s,7n)+$(l,12n)+$(d,18n)&b,o=ye(o,f),o=ye(o,s),o=ye(o,l),o=ye(o,d)}else o=t+At&b;for(o=o+BigInt(n)&b;i+8<=n;)o^=K(0n,r.getBigUint64(i,!0)),o=$(o,27n)*j+Et&b,i+=8;for(i+4<=n&&(o^=BigInt(r.getUint32(i,!0))*j&b,o=$(o,23n)*oe+wt&b,i+=4);i<n;)o^=BigInt(r.getUint8(i))*At&b,o=$(o,11n)*j&b,i+=1;return o^=o>>33n,o=o*oe&b,o^=o>>29n,o=o*wt&b,o^=o>>32n,o}var pn=new TextEncoder,mn=new Uint32Array([1203114875,1150766481,2284105051,2729912477,1884591559,770785867,2667333959,1550580529]);function _n(e,t){return Number((e>>32n)*BigInt(t)>>32n)}function hn(e){let t=new Uint32Array(8),r=Number(e&0xffffffffn)|0;for(let n=0;n<8;n++)t[n]=1<<(Math.imul(r,mn[n])>>>27);return t}function qe(e,t){let r=_n(t,e.length>>3)<<3,n=hn(t);for(let i=0;i<8;i++)if((e[r+i]&n[i])===0)return!1;return!0}function It(e){let t=N(e),r=t.field_1;if(typeof r!="number"||r<=0||r%32!==0||!t.field_2?.field_1||!t.field_3?.field_1||!t.field_4?.field_1)return;let{view:n,offset:i}=e;if(i+r>n.byteLength)throw new Error(`parquet bloom filter truncated: need ${r} bytes, have ${n.byteLength-i}`);let o=new Uint32Array(r>>2);for(let f=0;f<o.length;f++)o[f]=n.getUint32(i+f*4,!0);return e.offset=i+r,{numBytes:r,blocks:o}}function ke(e,t){if(e==null)return;let{type:r,converted_type:n,logical_type:i}=t;if(r==="BOOLEAN")return typeof e!="boolean"?void 0:D(new Uint8Array([e?1:0]));if(r==="FLOAT"){if(typeof e!="number")return;let o=new ArrayBuffer(4);return new DataView(o).setFloat32(0,e,!0),D(new Uint8Array(o))}if(r==="DOUBLE"){if(typeof e!="number")return;let o=new ArrayBuffer(8);return new DataView(o).setFloat64(0,e,!0),D(new Uint8Array(o))}if(r==="INT32"){if(n==="DATE"||n==="DECIMAL"||n==="TIME_MILLIS"||i?.type==="DATE"||i?.type==="TIME"||i?.type==="DECIMAL"||typeof e!="number"||!Number.isInteger(e))return;let o=new ArrayBuffer(4);return new DataView(o).setInt32(0,e|0,!0),D(new Uint8Array(o))}if(r==="INT64"){if(n==="TIMESTAMP_MILLIS"||n==="TIMESTAMP_MICROS"||n==="TIME_MICROS"||n==="DECIMAL"||i?.type==="TIMESTAMP"||i?.type==="TIME"||i?.type==="DECIMAL")return;let o;if(typeof e=="bigint")o=e;else if(typeof e=="number"&&Number.isSafeInteger(e))o=BigInt(e);else return;let f=new ArrayBuffer(8);return new DataView(f).setBigUint64(0,BigInt.asUintN(64,o),!0),D(new Uint8Array(f))}if(r==="BYTE_ARRAY")return n==="JSON"||n==="BSON"||n==="DECIMAL"||i?.type==="JSON"||i?.type==="BSON"||i?.type==="VARIANT"||i?.type==="GEOMETRY"||i?.type==="GEOGRAPHY"?void 0:typeof e=="string"?D(pn.encode(e)):e instanceof Uint8Array?D(e):void 0;if(r==="FIXED_LEN_BYTE_ARRAY")return n==="DECIMAL"||n==="INTERVAL"||i?.type==="DECIMAL"||i?.type==="UUID"||i?.type==="FLOAT16"||i?.type==="GEOMETRY"||i?.type==="GEOGRAPHY"?void 0:e instanceof Uint8Array?D(e):void 0}function xt(e){let t=new Set;return Fe(e,t),t}function Fe(e,t){if(e){if("$and"in e&&Array.isArray(e.$and)){for(let r of e.$and)Fe(r,t);return}if("$or"in e&&Array.isArray(e.$or)){for(let r of e.$or)Fe(r,t);return}if(!("$nor"in e))for(let[r,n]of Object.entries(e))r.startsWith("$")||(typeof n=="object"&&n!==null&&!Array.isArray(n)?("$eq"in n||"$in"in n)&&t.add(r):t.add(r))}}function Ye(e,t){for(let n=0;n<t.length;n+=1e4)e.push(...t.slice(n,n+1e4))}function T(e,t,r=!0){if(r?e===t:e==t)return!0;if(!e||!t||typeof e!="object"||typeof t!="object")return!1;if(e instanceof Uint8Array&&t instanceof Uint8Array){if(e.length!==t.length)return!1;for(let i=0;i<e.length;i++)if(e[i]!==t[i])return!1;return!0}if(e instanceof Date||t instanceof Date)return e instanceof Date&&t instanceof Date&&e.getTime()===t.getTime();if(Array.isArray(e)&&Array.isArray(t)){if(e.length!==t.length)return!1;for(let i=0;i<e.length;i++)if(!T(e[i],t[i],r))return!1;return!0}let n=Object.keys(e);if(n.length!==Object.keys(t).length)return!1;for(let i of n)if(!T(e[i],t[i],r))return!1;return!0}function Ge(e){if(!e)return[];if(e.length===1)return e[0];let t=[];for(let r of e)Ye(t,r);return t}var bt=new TextEncoder;function J(e){if(!e)return[];let t=[];return"$and"in e&&Array.isArray(e.$and)?t.push(...e.$and.flatMap(J)):"$or"in e&&Array.isArray(e.$or)?t.push(...e.$or.flatMap(J)):"$nor"in e&&Array.isArray(e.$nor)?t.push(...e.$nor.flatMap(J)):t.push(...Object.keys(e)),[...new Set(t)]}function Ae(e){return[...new Set(J(e).map((t)=>t.split(".")[0]))]}function F(e,t,r=!0){return"$and"in t&&Array.isArray(t.$and)?t.$and.every((n)=>F(e,n,r)):"$or"in t&&Array.isArray(t.$or)?t.$or.some((n)=>F(e,n,r)):"$nor"in t&&Array.isArray(t.$nor)?!t.$nor.some((n)=>F(e,n,r)):Object.entries(t).every(([n,i])=>{let o=wn(e,n);return typeof i!="object"||i===null||Array.isArray(i)?T(o,i,r):Object.entries(i||{}).every(([f,s])=>f==="$gt"?o!=null&&o>s:f==="$gte"?o!=null&&o>=s:f==="$lt"?o!=null&&o<s:f==="$lte"?o!=null&&o<=s:f==="$eq"?T(o,s,r):f==="$ne"?!T(o,s,r):f==="$in"?Array.isArray(s)&&vt(o,s,r):f==="$nin"?Array.isArray(s)&&!vt(o,s,r):f==="$not"?!F({value:o},{value:s},r):!0)})}function vt(e,t,r){return t.some((n)=>T(e,n,r)||Array.isArray(e)&&e.some((i)=>T(i,n,r)))}function Q({rowGroup:e,physicalColumns:t,filter:r,strict:n=!0,bloomFilters:i,schemaElements:o}){if(!r)return!1;if("$and"in r&&Array.isArray(r.$and))return r.$and.some((f)=>Q({rowGroup:e,physicalColumns:t,filter:f,strict:n,bloomFilters:i,schemaElements:o}));if("$or"in r&&Array.isArray(r.$or))return r.$or.every((f)=>Q({rowGroup:e,physicalColumns:t,filter:f,strict:n,bloomFilters:i,schemaElements:o}));if("$nor"in r&&Array.isArray(r.$nor))return!1;for(let[f,s]of Object.entries(r)){let l=t.indexOf(f);if(l===-1)continue;let d=e.columns[l].meta_data?.statistics,{min:c,max:a,min_value:u,max_value:m,null_count:p}=d||{},g=u!==void 0?u:c,y=m!==void 0?m:a,h=g!==void 0&&y!==void 0,_=i?.[f],w=o?.[f],A=F({value:null},{value:s},n)&&(p===void 0||p>0);if(h&&!A&&Lt(s,g,y,n,w))return!0;for(let[I,x]of Object.entries(s||{}))if(_&&w){if(I==="$eq"){let E=ke(x,w);if(E!==void 0&&!qe(_.blocks,E))return!0}if(I==="$in"&&Array.isArray(x)&&x.length>0){let E=!0;for(let L of x){let v=ke(L,w);if(v===void 0||qe(_.blocks,v)){E=!1;break}}if(E)return!0}}}return!1}function Lt(e,t,r,n,i){if(t===void 0||r===void 0)return!1;let o=i?.type==="FLOAT"||i?.type==="DOUBLE"||i?.logical_type?.type==="FLOAT16";for(let[f,s]of Object.entries(e||{})){let l=Z(t,s,n,i),d=Z(r,s,n,i),a=!(t instanceof Uint8Array||r instanceof Uint8Array)&&(i?.type!=="BYTE_ARRAY"||typeof s=="string"&&[...s].every((u)=>u.charCodeAt(0)<=127));if(f==="$gt"&&a&&d!==void 0&&d<=0||f==="$gte"&&a&&d!==void 0&&d<0||f==="$lt"&&a&&l!==void 0&&l>=0||f==="$lte"&&a&&l!==void 0&&l>0)return!0;if(f==="$eq"){let u=Z(s,t,n,i),m=Z(s,r,n,i);if(u!==void 0&&u<0||m!==void 0&&m>0)return!0}if(f==="$ne"&&!o&&T(t,r,n)&&T(t,s,n)||f==="$in"&&Array.isArray(s)&&s.every((u)=>{let m=Z(u,t,n,i),p=Z(u,r,n,i);return m!==void 0&&m<0||p!==void 0&&p>0})||f==="$nin"&&!o&&Array.isArray(s)&&T(t,r,n)&&s.some((u)=>T(t,u,n)))return!0}return!1}function Z(e,t,r,n){if(n?.type==="BYTE_ARRAY")return typeof e!="string"||typeof t!="string"?void 0:Tt(bt.encode(e),bt.encode(t));if(e instanceof Uint8Array||t instanceof Uint8Array)return!(e instanceof Uint8Array)||!(t instanceof Uint8Array)?void 0:Tt(e,t);if(e<t)return-1;if(e>t)return 1;if(T(e,t,r))return 0}function Tt(e,t){let r=Math.min(e.length,t.length);for(let n=0;n<r;n++){if(e[n]<t[n])return-1;if(e[n]>t[n])return 1}return e.length<t.length?-1:e.length>t.length?1:0}function gn(e,t){return F({value:null},{value:e},t)}function we(e,t,r,n=!0){if(!e)return;if("$and"in e&&Array.isArray(e.$and)){let o;for(let f of e.$and)o=Rt(o,we(f,t,r,n));return o}if("$or"in e&&Array.isArray(e.$or)){let o=[];for(let f of e.$or){let s=we(f,t,r,n);if(!s)return;o=yn(o,s)}return o}if("$nor"in e&&Array.isArray(e.$nor))return;let i;for(let[o,f]of Object.entries(e)){let s=t[o];if(!s)continue;let l=gn(f,n),d=[];for(let c=0;c<s.pageStarts.length;c++){let a=s.pageStarts[c],u=c+1<s.pageStarts.length?s.pageStarts[c+1]:r,m=s.nullCounts?.[c],p=l&&(m===void 0||m>0);if(!(!s.nullPages[c]&&!p&&Lt(f,s.minValues[c],s.maxValues[c],n,s.element))){let y=d[d.length-1];y&&y[1]===a?y[1]=u:d.push([a,u])}}i=Rt(i,d)}return i}function Rt(e,t){if(!e)return t;if(!t)return e;let r=[],n=0,i=0;for(;n<e.length&&i<t.length;){let o=Math.max(e[n][0],t[i][0]),f=Math.min(e[n][1],t[i][1]);o<f&&r.push([o,f]),e[n][1]<t[i][1]?n++:i++}return r}function yn(e,t){let r=[],n=0,i=0;for(;n<e.length||i<t.length;){let o=i>=t.length||n<e.length&&e[n][0]<=t[i][0]?e[n++]:t[i++],f=r[r.length-1];f&&o[0]<=f[1]?f[1]=Math.max(f[1],o[1]):r.push([o[0],o[1]])}return r}function wn(e,t){let r=e;for(let n of t.split("."))r=r?.[n];return r}var An=1<<21;function St(e){let{metadata:t,rowStart:r=0,columns:n,useOffsetIndex:i=!1}=e;if(!t)throw new Error("parquetPlan requires metadata");let o=[],f=[],s=[],l=Nt(e);for(let d of l.groups){let c=Pt({...d,columns:n,useOffsetIndex:i});o.push(...c.groups),f.push(...c.fetches),s.push(...c.indexes)}return f.push(...s),{metadata:t,rowStart:r,rowEnd:l.rowEnd,columns:n,fetches:f,groups:o}}function Nt({metadata:e,rowStart:t=0,rowEnd:r=1/0,columns:n,filter:i,filterStrict:o=!0,bloomFiltersByGroup:f,schemaElements:s,pageRangesByGroup:l,pageLocationsByGroup:d}){if(!e)throw new Error("parquetPlan requires metadata");let c=R(e),a=he(c),u=i?{...Ut(c),...s}:s,m=[],p=0;for(let g=0;g<e.row_groups.length;g++){let y=e.row_groups[g],h=Number(y.num_rows),_=p+h;if(h>0&&_>t&&p<r&&!Q({rowGroup:y,physicalColumns:a,filter:i,strict:o,bloomFilters:f?.[g],schemaElements:u})){let w=Math.max(t-p,0),A=Math.min(r-p,h),I=l?.[g],x=d?.[g],E=I?I.map(([L,v])=>[Math.max(L,w),Math.min(v,A)]).filter(([L,v])=>L<v):[[w,A]];E.length>1&&(E=y.columns.every((v)=>{let q=v.meta_data?.path_in_schema[0],z=v.meta_data?.path_in_schema.join(".");return n&&q&&!n.includes(q)?!0:!!(v.offset_index_offset&&v.offset_index_length)||!!(z&&x?.[z])})?En(E,y,n,x):[[E[0][0],E[E.length-1][1]]]),E.length&&m.push({rowGroup:y,groupIndex:g,groupStart:p,groupRows:h,ranges:E,pageRanges:I,pageLocations:x})}p=_}return{groups:m,rowEnd:isFinite(r)?r:p}}function Pt({rowGroup:e,groupStart:t,groupRows:r,ranges:n,columns:i,useOffsetIndex:o=!1,pageRanges:f,pageLocations:s}){let l=[],d=[],c=[],a=n.length>1||n[0][0]>0||n[0][1]<r;for(let p of e.columns){let g=p.meta_data;if(p.file_path)throw new Error("parquet file_path not supported");if(!g)throw new Error("parquet column metadata is undefined");if(i&&!i.includes(g.path_in_schema[0]))continue;let y=g.dictionary_page_offset||g.data_page_offset,h=Number(y),_=Number(y+g.total_compressed_size),w=s?.[g.path_in_schema.join(".")];if(w&&a)l.push({columnMetadata:g,pageLocations:w,range:{startByte:h,endByte:_}});else if((o||f)&&p.offset_index_offset&&p.offset_index_length&&a){let A=Number(p.offset_index_offset);l.push({columnMetadata:g,offsetIndex:{startByte:A,endByte:A+p.offset_index_length},range:{startByte:Number(y),endByte:_}})}else l.push({columnMetadata:g,range:{startByte:h,endByte:_}})}let u;for(let p of l)"pageLocations"in p||("offsetIndex"in p?c.push(p.offsetIndex):i?d.push(p.range):u&&p.range.endByte-u.startByte<=An?u.endByte=p.range.endByte:(u&&d.push(u),u={...p.range}));return u&&d.push(u),{groups:n.map(([p,g])=>({chunks:l,rowGroup:e,groupStart:t,groupRows:r,selectStart:p,selectEnd:g})),fetches:d,indexes:c}}function En(e,t,r,n){let i=t.columns.filter((f)=>!r||r.includes(f.meta_data?.path_in_schema[0]||"")).map((f)=>n?.[f.meta_data?.path_in_schema.join(".")||""]),o=[];for(let f of e){let s=o[o.length-1],l=s&&i.some((d)=>{if(!d)return!0;let c=Bt(s,d,Number(t.num_rows)),a=Bt(f,d,Number(t.num_rows));return c[0]<=a[1]&&a[0]<=c[1]});s&&l?s[1]=f[1]:o.push([...f])}return o}function Bt([e,t],r,n){let i=1/0,o=-1/0;for(let f=0;f<r.length;f++){let s=Number(r[f].first_row_index);(f+1<r.length?Number(r[f+1].first_row_index):n)>e&&s<t&&(i=Math.min(i,f),o=f)}return[i,o]}async function Ot({file:e,metadata:t,filter:r,filterStrict:n=!0}){let i=t.row_groups.map(()=>({})),o=xt(r);if(o.size===0)return i;let f=he(R(t)),s=[];return t.row_groups.forEach((l,d)=>{if(!Q({rowGroup:l,physicalColumns:f,filter:r,strict:n}))for(let c of o){let a=f.indexOf(c);if(a===-1)continue;let u=l.columns[a]?.meta_data;if(!u?.bloom_filter_offset||!u.bloom_filter_length)continue;let m=Number(u.bloom_filter_offset),p=m+u.bloom_filter_length;s.push((async()=>{let g=await e.slice(m,p),y=It({view:new DataView(g),offset:0});y&&(i[d][c]=y)})())}}),s.length&&await Promise.all(s),i}async function Mt({file:e,metadata:t,filter:r,filterStrict:n=!0,rowStart:i=0,rowEnd:o=1/0,columns:f,bloomFiltersByGroup:s,schemaElements:l,parsers:d}){let c=t.row_groups.map(()=>{}),a=t.row_groups.map(()=>({}));if(r&&"$nor"in r&&Array.isArray(r.$nor))return{pageRangesByGroup:c,pageLocationsByGroup:a};let u=J(r);if(!u.length)return{pageRangesByGroup:c,pageLocationsByGroup:a};let m=R(t),p=he(m),g={...Ut(m),...l},y=[],h=[],_=[],w=0;if(t.row_groups.forEach((A,I)=>{let x=Number(A.num_rows),E=w+x,L=x>0&&E>i&&w<o;if(w=E,!L||Q({rowGroup:A,physicalColumns:p,filter:r,strict:n,bloomFilters:s?.[I],schemaElements:g}))return;let v={},q=0,z=new Set,nt=!1;for(let B of u){let W=p.indexOf(B);if(W===-1)continue;let S=A.columns[W];if(!S?.meta_data||!S.column_index_offset||!S.column_index_length||!S.offset_index_offset||!S.offset_index_length)continue;let k=g[B];if(!k)continue;nt=!0,z.add(B);let H=Number(S.column_index_offset),te=Number(S.offset_index_offset),le=H+S.column_index_length,ce=te+S.offset_index_length;y.push({startByte:H,endByte:le},{startByte:te,endByte:ce}),q++,h.push(async (rt)=>{let[Jt,Qt]=await Promise.all([rt.slice(H,le),rt.slice(te,ce)]),ue=yt({view:new DataView(Jt),offset:0},k,d),it=ie({view:new DataView(Qt),offset:0});a[I][B]=it.page_locations,v[B]={minValues:ue.min_values,maxValues:ue.max_values,nullPages:ue.null_pages,nullCounts:ue.null_counts,pageStarts:it.page_locations.map((Xt)=>Number(Xt.first_row_index)),element:k}})}if(nt)for(let B of A.columns){let W=B.meta_data;if(!W)continue;let S=W.path_in_schema[0],ae=W.path_in_schema.join(".");if(f&&!f.includes(S)||z.has(ae)||!B.offset_index_offset||!B.offset_index_length)continue;z.add(ae);let k=Number(B.offset_index_offset),H=k+B.offset_index_length;y.push({startByte:k,endByte:H}),q++,h.push(async (te)=>{let le=await te.slice(k,H),ce=ie({view:new DataView(le),offset:0});a[I][ae]=ce.page_locations})}q&&_.push({rgIdx:I,groupRows:x,columnPages:v})}),h.length){let A=je(e,{fetches:In(y)});await Promise.all(h.map((I)=>I(A)));for(let{rgIdx:I,groupRows:x,columnPages:E}of _)c[I]=we(r,E,x,n)}return{pageRangesByGroup:c,pageLocationsByGroup:a}}function In(e){let t=e.map((n)=>({...n})).sort((n,i)=>n.startByte-i.startByte||n.endByte-i.endByte),r=[];for(let n of t){let i=r[r.length-1];i&&n.startByte<=i.endByte?i.endByte=Math.max(i.endByte,n.endByte):r.push(n)}return r}function Ut(e){let t={};function r(n){if(n.children.length)for(let i of n.children)r(i);else t[n.path.join(".")]=n.element}return r(e),t}function je(e,{fetches:t}){let r=t.map(({startByte:n,endByte:i})=>e.slice(n,i));return{byteLength:e.byteLength,slice(n,i=e.byteLength){let o=t.findIndex(({startByte:f,endByte:s})=>f<=n&&i<=s);if(o<0)return e.slice(n,i);if(t[o].startByte!==n||t[o].endByte!==i){let f=n-t[o].startByte,s=i-t[o].startByte;return r[o]instanceof Promise?r[o].then((l)=>l.slice(f,s)):r[o].slice(f,s)}else return r[o]}}}var ze=new TextDecoder,Dt=new WeakMap;function We(e,t=M){if(Array.isArray(e))return e.map((r)=>We(r,t));if(typeof e!="object")return e;if("metadata"in e){let r=xn(e.metadata),n=e.typed_value&&Ee(e.typed_value,r,t),i=e.value&&fe(Ie(e.value),r,t);return n&&i?{...i,...n}:n??i}return e}function Ee(e,t,r){if(e instanceof Date)return e;if(e&&typeof e=="object"&&!Array.isArray(e)&&!(e instanceof Uint8Array)){if("typed_value"in e&&e.typed_value!==null&&e.typed_value!==void 0)return Ee(e.typed_value,t,r);if("value"in e&&e.value instanceof Uint8Array)return fe(Ie(e.value),t,r);if("typed_value"in e||"value"in e)return null;let n={};for(let[i,o]of Object.entries(e))t.dictionary.includes(i)&&(n[i]=Ee(o,t,r));return n}return e instanceof Uint8Array?fe(Ie(e),t,r):Array.isArray(e)?e.map((n)=>Ee(n,t,r)):e}function Ie(e){return{view:new DataView(e.buffer,e.byteOffset,e.byteLength),offset:0}}function xn(e){let t=Dt.get(e.buffer);t||(t=new Map,Dt.set(e.buffer,t));let r=`${e.byteOffset}:${e.byteLength}`,n=t.get(r);if(n)return n;let i=Ie(e),o=i.view.getUint8(i.offset++),f=o&15;if(f!==1)throw new Error(`parquet unsupported variant metadata version: ${f}`);let s=(o>>4&1)===1,l=(o>>6&3)+1,d=V(i,l),c=new Array(d+1);for(let p=0;p<c.length;p++)c[p]=V(i,l);let a=i.offset,u=new Array(d);for(let p=0;p<d;p++){let g=c[p],y=c[p+1],h=new Uint8Array(e.buffer,e.byteOffset+a+g,y-g);u[p]=ze.decode(h)}let m={dictionary:u,sorted:s};return t.set(r,m),m}function V(e,t){let r=0;for(let n=0;n<t;n++)r|=e.view.getUint8(e.offset+n)<<n*8;return e.offset+=t,r}function fe(e,t,r){let n=e.view.getUint8(e.offset++),i=n&3,o=n>>2;if(i===0)return bn(e,o,r);if(i===2)return vn(e,o,t,r);if(i===3)return Tn(e,o,t,r);let f=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,o);return e.offset+=o,ze.decode(f)}function bn(e,t,r){switch(t){case 0:return null;case 1:return!0;case 2:return!1;case 3:{let n=e.view.getInt8(e.offset);return e.offset+=1,n}case 4:{let n=e.view.getInt16(e.offset,!0);return e.offset+=2,n}case 5:{let n=e.view.getInt32(e.offset,!0);return e.offset+=4,n}case 6:{let n=e.view.getBigInt64(e.offset,!0);return e.offset+=8,n}case 7:{let n=e.view.getFloat64(e.offset,!0);return e.offset+=8,n}case 8:return Ve(e,4);case 9:return Ve(e,8);case 10:return Ve(e,16);case 11:{let n=e.view.getInt32(e.offset,!0);return e.offset+=4,r.dateFromDays(n)}case 12:case 13:{let n=e.view.getBigInt64(e.offset,!0);return e.offset+=8,r.timestampFromMicroseconds(n)}case 14:{let n=e.view.getFloat32(e.offset,!0);return e.offset+=4,n}case 15:return Ct(e);case 16:{let n=Ct(e);return ze.decode(n)}case 17:{let n=e.view.getBigInt64(e.offset,!0);return e.offset+=8,n}case 18:case 19:{let n=e.view.getBigInt64(e.offset,!0);return e.offset+=8,r.timestampFromNanoseconds(n)}case 20:{let n=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,16);e.offset+=16;let i=Array.from(n,(o)=>o.toString(16).padStart(2,"0")).join("");return`${i.slice(0,8)}-${i.slice(8,12)}-${i.slice(12,16)}-${i.slice(16,20)}-${i.slice(20)}`}default:throw new Error(`parquet unsupported variant primitive type: ${t}`)}}function vn(e,t,r,n){let i=(t&3)+1,o=(t>>2&3)+1,s=t>>4&1?V(e,4):e.view.getUint8(e.offset++),l=new Array(s);for(let a=0;a<s;a++)l[a]=V(e,o);let d=new Array(s+1);for(let a=0;a<d.length;a++)d[a]=V(e,i);let c={};for(let a=0;a<s;a++){let u=r.dictionary[l[a]],m={view:e.view,offset:e.offset+d[a]};c[u]=fe(m,r,n)}return e.offset+=d[d.length-1],c}function Tn(e,t,r,n){let i=t&3,o=t>>2&1,f=i+1,s=V(e,o?4:1),l=new Array(s+1);for(let a=0;a<l.length;a++)l[a]=V(e,f);let d=e.offset,c=new Array(s);for(let a=0;a<s;a++){let u={view:e.view,offset:d+l[a]};c[a]=fe(u,r,n)}return e.offset=d+l[l.length-1],c}function Ve(e,t){let r=e.view.getUint8(e.offset);e.offset+=1;let n;if(t===4)n=BigInt(e.view.getInt32(e.offset,!0)),e.offset+=4;else if(t===8)n=e.view.getBigInt64(e.offset,!0),e.offset+=8;else{let i=e.view.getBigUint64(e.offset,!0);n=e.view.getBigInt64(e.offset+8,!0)<<64n|i,e.offset+=16}return Number(n)*10**-r}function Ct(e){let t=e.view.getUint32(e.offset,!0);e.offset+=4;let r=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t,r}function He(e,t,r,n,i){let o=ne(i);if(!t?.length&&!r.length){if(!o||!n.length)return n;t=new Array(n.length).fill(o)}let f=t?.length||r.length,s=i.map(({element:p})=>p.repetition_type),l=0,d=[e],c=e,a=0,u=0,m=0;if(r[0])for(;a<s.length-2&&m<r[0];)a++,s[a]!=="REQUIRED"&&(c=c.at(-1),d.push(c),u++),s[a]==="REPEATED"&&m++;for(let p=0;p<f;p++){let g=t?.length?t[p]:o,y=r[p];for(;a&&(y<m||s[a]!=="REPEATED");)s[a]!=="REQUIRED"&&(d.pop(),u--),s[a]==="REPEATED"&&m--,a--;for(c=d.at(-1);(a<s.length-2||s[a+1]==="REPEATED")&&(u<g||s[a+1]==="REQUIRED");){if(a++,s[a]!=="REQUIRED"){let h=[];c.push(h),c=h,d.push(h),u++}s[a]==="REPEATED"&&m++}g===o?c.push(n[l++]):a===s.length-2?c.push(null):c.push([])}if(!e.length)for(let p=0;p<o;p++){let g=[];c.push(g),c=g}return e}function X(e,t,r,n=0){let i=t.path.join("."),o=t.element.repetition_type==="OPTIONAL",f=o?n+1:n;if(pt(t)){let s=t.children[0],l=f;s.children.length===1&&(s=s.children[0],l++),X(e,s,r,l);let d=s.path.join("."),c=e.get(d);if(!c)throw new Error("parquet list column missing values");o&&xe(c,n),e.set(i,c),e.delete(d);return}if(mt(t)){let s=t.children[0].element.name;X(e,t.children[0].children[0],r,f+1),X(e,t.children[0].children[1],r,f+1);let l=e.get(`${i}.${s}.key`),d=e.get(`${i}.${s}.value`);if(!l)throw new Error("parquet map column missing keys");if(!d)throw new Error("parquet map column missing values");if(l.length!==d.length)throw new Error("parquet map column key/value length mismatch");let c=$t(l,d,f);o&&xe(c,n),e.delete(`${i}.${s}.key`),e.delete(`${i}.${s}.value`),e.set(i,c);return}if(t.children.length){let s=t.element.repetition_type==="REQUIRED"?n:n+1,l={};for(let c of t.children){X(e,c,r,s);let a=e.get(c.path.join("."));if(!a)throw new Error("parquet struct missing child data");l[c.element.name]=a}for(let c of t.children)e.delete(c.path.join("."));let d=Ft(l,s);t.element.logical_type?.type==="VARIANT"&&(d=We(d,r)),o&&xe(d,n),e.set(i,d)}}function xe(e,t){for(let r=0;r<e.length;r++)t?xe(e[r],t-1):e[r]=e[r][0]}function $t(e,t,r){let n=[];for(let i=0;i<e.length;i++)if(r)n.push($t(e[i],t[i],r-1));else if(e[i]){let o={};for(let f=0;f<e[i].length;f++){let s=t[i][f];o[e[i][f]]=s===void 0?null:s}n.push(o)}else n.push(void 0);return n}function Ft(e,t){let r=Object.keys(e),n=e[r[0]]?.length,i=[];for(let o=0;o<n;o++){let f={};for(let s of r){if(e[s].length!==n)throw new Error("parquet struct parsing error");f[s]=e[s][o]}t?i.push(Ft(f,t-1)):i.push(f)}return i}function ee(e,t,r){let n=r instanceof Int32Array,i=U(e),o=U(e);U(e);let f=ge(e),s=0;r[s++]=n?Number(f):f;let l=i/o;for(;s<t;){let d=ge(e),c=new Uint8Array(o);for(let a=0;a<o;a++)c[a]=e.view.getUint8(e.offset++);for(let a=0;a<o&&s<t;a++){let u=BigInt(c[a]);if(u){let m=0n,p=l,g=(1n<<u)-1n;for(;p&&s<t;){let y=BigInt(e.view.getUint8(e.offset))>>m&g;for(m+=u;m>=8;)m-=8n,e.offset++,m&&(y|=BigInt(e.view.getUint8(e.offset))<<u-m&g);let h=d+y;f+=h,r[s++]=n?Number(f):f,p--}p&&(e.offset+=Math.ceil((p*Number(u)+Number(m))/8))}else for(let m=0;m<l&&s<t;m++)f+=d,r[s++]=n?Number(f):f}}}function Ke(e,t,r){let n=new Int32Array(t);ee(e,t,n);for(let i=0;i<t;i++)r[i]=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,n[i]),e.offset+=n[i]}function qt(e,t,r){let n=new Int32Array(t);ee(e,t,n);let i=new Int32Array(t);ee(e,t,i);for(let o=0;o<t;o++){let f=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,i[o]);n[o]?(r[o]=new Uint8Array(n[o]+i[o]),r[o].set(r[o-1].subarray(0,n[o])),r[o].set(f,n[o])):r[o]=f,e.offset+=i[o]}}function C(e,t,r,n){n===void 0&&(n=e.view.getUint32(e.offset,!0),e.offset+=4);let i=e.offset,o=0;for(;o<r.length;){let f=U(e);if(f&1)o=Ln(e,f,t,r,o);else{let s=f>>>1;Rn(e,s,t,r,o),o+=s}}e.offset=i+n}function Rn(e,t,r,n,i){let o=r+7>>3,f=0;for(let s=0;s<o;s++)f|=e.view.getUint8(e.offset++)<<(s<<3);for(let s=0;s<t;s++)n[i+s]=f}function Ln(e,t,r,n,i){let o=t>>1<<3,f=(1<<r)-1,s=0;if(e.offset<e.view.byteLength)s=e.view.getUint8(e.offset++);else if(f)throw new Error(`parquet bitpack offset ${e.offset} out of range`);let l=8,d=0;for(;o;)d>8?(d-=8,l-=8,s>>>=8):l-d<r?(s|=e.view.getUint8(e.offset)<<l,e.offset++,l+=8):(i<n.length&&(n[i++]=s>>d&f),o--,d+=r);return i}function Ze(e,t,r,n){let i=Bn(r,n),o=new Uint8Array(t*i);for(let f=0;f<i;f++)for(let s=0;s<t;s++)o[s*i+f]=e.view.getUint8(e.offset++);if(r==="FLOAT")return new Float32Array(o.buffer);if(r==="DOUBLE")return new Float64Array(o.buffer);if(r==="INT32")return new Int32Array(o.buffer);if(r==="INT64")return new BigInt64Array(o.buffer);if(r==="FIXED_LEN_BYTE_ARRAY"){let f=new Array(t);for(let s=0;s<t;s++)f[s]=o.subarray(s*i,(s+1)*i);return f}throw new Error(`parquet byte_stream_split unsupported type: ${r}`)}function Bn(e,t){switch(e){case"INT32":case"FLOAT":return 4;case"INT64":case"DOUBLE":return 8;case"FIXED_LEN_BYTE_ARRAY":if(!t)throw new Error("parquet byteWidth missing type_length");return t;default:throw new Error(`parquet unsupported type: ${e}`)}}function se(e,t,r,n){if(r===0)return[];if(t==="BOOLEAN")return Sn(e,r);if(t==="INT32")return Nn(e,r);if(t==="INT64")return Pn(e,r);if(t==="INT96")return On(e,r);if(t==="FLOAT")return Mn(e,r);if(t==="DOUBLE")return Un(e,r);if(t==="BYTE_ARRAY")return Dn(e,r);if(t==="FIXED_LEN_BYTE_ARRAY"){if(!n)throw new Error("parquet missing fixed length");return Cn(e,r,n)}else throw new Error(`parquet unhandled type: ${t}`)}function Sn(e,t){let r=new Array(t);for(let n=0;n<t;n++){let i=e.offset+(n/8|0),o=n%8,f=e.view.getUint8(i);r[n]=(f&1<<o)!==0}return e.offset+=Math.ceil(t/8),r}function Nn(e,t){let r=(e.view.byteOffset+e.offset)%4?new Int32Array(be(e.view.buffer,e.view.byteOffset+e.offset,t*4)):new Int32Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t*4,r}function Pn(e,t){let r=(e.view.byteOffset+e.offset)%8?new BigInt64Array(be(e.view.buffer,e.view.byteOffset+e.offset,t*8)):new BigInt64Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t*8,r}function On(e,t){let r=new Array(t);for(let n=0;n<t;n++){let i=e.view.getBigInt64(e.offset+n*12,!0),o=e.view.getInt32(e.offset+n*12+8,!0);r[n]=BigInt(o)<<64n|i}return e.offset+=t*12,r}function Mn(e,t){let r=(e.view.byteOffset+e.offset)%4?new Float32Array(be(e.view.buffer,e.view.byteOffset+e.offset,t*4)):new Float32Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t*4,r}function Un(e,t){let r=(e.view.byteOffset+e.offset)%8?new Float64Array(be(e.view.buffer,e.view.byteOffset+e.offset,t*8)):new Float64Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t*8,r}function Dn(e,t){let r=new Array(t);for(let n=0;n<t;n++){let i=e.view.getUint32(e.offset,!0);e.offset+=4,r[n]=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,i),e.offset+=i}return r}function Cn(e,t,r){let n=new Array(t);for(let i=0;i<t;i++)n[i]=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,r),e.offset+=r;return n}function be(e,t,r){let n=new ArrayBuffer(r);return new Uint8Array(n).set(new Uint8Array(e,t,r)),n}var $n=[0,255,65535,16777215,4294967295];function kt(e,t,r,n,i){for(let o=0;o<i;o++)r[n+o]=e[t+o]}function Yt(e,t){let r=e.byteLength,n=t.byteLength,i=0,o=0;for(;i<r;){let f=e[i];if(i++,f<128)break}if(n&&i>=r)throw new Error("invalid snappy length header");for(;i<r;){let f=e[i],s=0;if(i++,i>=r)throw new Error("missing eof marker");if((f&3)===0){let l=(f>>>2)+1;if(l>60){if(i+3>=r)throw new Error("snappy error literal pos + 3 >= inputLength");let d=l-60;l=e[i]+(e[i+1]<<8)+(e[i+2]<<16)+(e[i+3]<<24),l=(l&$n[d])+1,i+=d}if(i+l>r)throw new Error("snappy error literal exceeds input length");kt(e,i,t,o,l),i+=l,o+=l}else{let l=0;switch(f&3){case 1:s=(f>>>2&7)+4,l=e[i]+(f>>>5<<8),i++;break;case 2:if(r<=i+1)throw new Error("snappy error end of input");s=(f>>>2)+1,l=e[i]+(e[i+1]<<8),i+=2;break;case 3:if(r<=i+3)throw new Error("snappy error end of input");s=(f>>>2)+1,l=e[i]+(e[i+1]<<8)+(e[i+2]<<16)+(e[i+3]<<24),i+=4;break;default:break}if(l===0||isNaN(l))throw new Error(`invalid offset ${l} pos ${i} inputLength ${r}`);if(l>o)throw new Error("cannot copy from before start of buffer");kt(t,o-l,t,o,s),o+=s}}if(o!==n)throw new Error("premature end of input")}function Gt(e,t,{type:r,element:n,schemaPath:i}){let o=new DataView(e.buffer,e.byteOffset,e.byteLength),f={view:o,offset:0},s,l=Fn(f,t,i),{definitionLevels:d,numNulls:c}=qn(f,t,i),a=t.num_values-c;if(t.encoding==="PLAIN")s=se(f,r,a,n.type_length);else if(t.encoding==="PLAIN_DICTIONARY"||t.encoding==="RLE_DICTIONARY"||t.encoding==="RLE"){let u=r==="BOOLEAN"?1:o.getUint8(f.offset++);u?(s=new Array(a),r==="BOOLEAN"?(C(f,u,s),s=s.map((m)=>!!m)):C(f,u,s,o.byteLength-f.offset)):s=new Uint8Array(a)}else if(t.encoding==="BYTE_STREAM_SPLIT")s=Ze(f,a,r,n.type_length);else if(t.encoding==="DELTA_BINARY_PACKED")s=r==="INT32"?new Int32Array(a):new BigInt64Array(a),ee(f,a,s);else if(t.encoding==="DELTA_LENGTH_BYTE_ARRAY")s=new Array(a),Ke(f,a,s);else throw new Error(`parquet unsupported encoding: ${t.encoding}`);return{definitionLevels:d,repetitionLevels:l,dataPage:s}}function Fn(e,t,r){if(r.length>1){let n=De(r);if(n){let i=new Array(t.num_values);return C(e,Te(n),i),i}}return[]}function qn(e,t,r){let n=ne(r);if(!n)return{definitionLevels:[],numNulls:0};let i=new Array(t.num_values);C(e,Te(n),i);let o=t.num_values;for(let f of i)f===n&&o--;return o===0&&(i.length=0),{definitionLevels:i,numNulls:o}}function ve(e,t,r,n){let i,o=n?.[r];if(r==="UNCOMPRESSED")i=e;else if(o)i=o(e,t);else if(r==="SNAPPY")i=new Uint8Array(t),Yt(e,i);else throw new Error(`parquet unsupported compression codec: ${r}`);if(i?.length!==t)throw new Error(`parquet decompressed page length ${i?.length} does not match header ${t}`);return i}function jt(e,t,r){let i={view:new DataView(e.buffer,e.byteOffset,e.byteLength),offset:0},{type:o,element:f,schemaPath:s,codec:l,compressors:d}=r,c=t.data_page_header_v2;if(!c)throw new Error("parquet data page header v2 is undefined");let a=kn(i,c,s);i.offset=c.repetition_levels_byte_length;let u=Yn(i,c,s),m=t.uncompressed_page_size-c.definition_levels_byte_length-c.repetition_levels_byte_length,p=e.subarray(i.offset);c.is_compressed!==!1&&(p=ve(p,m,l,d));let g=new DataView(p.buffer,p.byteOffset,p.byteLength),y={view:g,offset:0},h,_=c.num_values-c.num_nulls;if(c.encoding==="PLAIN")h=se(y,o,_,f.type_length);else if(c.encoding==="RLE")h=new Array(_),C(y,1,h),h=h.map((w)=>!!w);else if(c.encoding==="PLAIN_DICTIONARY"||c.encoding==="RLE_DICTIONARY"){let w=g.getUint8(y.offset++);h=new Array(_),C(y,w,h,m-1)}else if(c.encoding==="DELTA_BINARY_PACKED")h=o==="INT32"?new Int32Array(_):new BigInt64Array(_),ee(y,_,h);else if(c.encoding==="DELTA_LENGTH_BYTE_ARRAY")h=new Array(_),Ke(y,_,h);else if(c.encoding==="DELTA_BYTE_ARRAY")h=new Array(_),qt(y,_,h);else if(c.encoding==="BYTE_STREAM_SPLIT")h=Ze(y,_,o,f.type_length);else throw new Error(`parquet unsupported encoding: ${c.encoding}`);return{definitionLevels:u,repetitionLevels:a,dataPage:h}}function kn(e,t,r){let n=De(r);if(!n)return[];let i=new Array(t.num_values);return C(e,Te(n),i,t.repetition_levels_byte_length),i}function Yn(e,t,r){let n=ne(r);if(n){let i=new Array(t.num_values);return C(e,Te(n),i,t.definition_levels_byte_length),i}}function Te(e){return 32-Math.clz32(e)}function Je(e,{groupStart:t,selectStart:r,selectEnd:n},i,o){let{pathInSchema:f,schemaPath:s}=i,l=Ce(s),d=[],c,a,u=0,m=0,p=o&&(()=>{a&&o({pathInSchema:f,columnData:a,rowStart:t+u-a.length,rowEnd:t+u})});for(;(l?u<n:e.offset<e.view.byteLength-1)&&!(e.offset>=e.view.byteLength-1);){let g=Gn(e);if(g.type==="DICTIONARY_PAGE"){let{data:y}=Vt(e,g,i,c,void 0,0);y&&(c=Oe(y,i))}else{let y=a?.length||0,h=Vt(e,g,i,c,a,r-u);h.skipped?(d.length||(m+=h.skipped),u+=h.skipped):h.data&&a===h.data?u+=h.data.length-y:h.data&&h.data.length&&(p?.(),d.push(h.data),u+=h.data.length,a=h.data)}}return p?.(),{data:d,skipped:m}}function Vt(e,t,r,n,i,o){let{type:f,element:s,schemaPath:l,codec:d,compressors:c}=r,a=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,t.compressed_page_size);if(e.offset+=t.compressed_page_size,t.type==="DATA_PAGE"){let u=t.data_page_header;if(!u)throw new Error("parquet data page header is undefined");if(o>u.num_values&&Ce(l))return{skipped:u.num_values};let m=ve(a,Number(t.uncompressed_page_size),d,c),{definitionLevels:p,repetitionLevels:g,dataPage:y}=Gt(m,u,r),h=Pe(y,n,u.encoding,r),_=Array.isArray(i)?i:[];return{skipped:0,data:He(_,p,g,h,l)}}else if(t.type==="DATA_PAGE_V2"){let u=t.data_page_header_v2;if(!u)throw new Error("parquet data page header v2 is undefined");if(o>u.num_rows)return{skipped:u.num_values};let{definitionLevels:m,repetitionLevels:p,dataPage:g}=jt(a,t,r),y=Pe(g,n,u.encoding,r),h=Array.isArray(i)?i:[];return{skipped:0,data:He(h,m,p,y,l)}}else if(t.type==="DICTIONARY_PAGE"){let u=t.dictionary_page_header;if(!u)throw new Error("parquet dictionary page header is undefined");let m=ve(a,Number(t.uncompressed_page_size),d,c),p={view:new DataView(m.buffer,m.byteOffset,m.byteLength),offset:0};return{skipped:0,data:se(p,f,u.num_values,s.type_length)}}else throw new Error(`parquet unsupported page type: ${t.type}`)}function Gn(e){let t=N(e),r=de[t.field_1],n=t.field_2,i=t.field_3,o=t.field_4,f=t.field_5&&{num_values:t.field_5.field_1,encoding:O[t.field_5.field_2],definition_level_encoding:O[t.field_5.field_3],repetition_level_encoding:O[t.field_5.field_4],statistics:t.field_5.field_5&&{max:t.field_5.field_5.field_1,min:t.field_5.field_5.field_2,null_count:t.field_5.field_5.field_3,distinct_count:t.field_5.field_5.field_4,max_value:t.field_5.field_5.field_5,min_value:t.field_5.field_5.field_6}},s=t.field_6,l=t.field_7&&{num_values:t.field_7.field_1,encoding:O[t.field_7.field_2],is_sorted:t.field_7.field_3},d=t.field_8&&{num_values:t.field_8.field_1,num_nulls:t.field_8.field_2,num_rows:t.field_8.field_3,encoding:O[t.field_8.field_4],definition_levels_byte_length:t.field_8.field_5,repetition_levels_byte_length:t.field_8.field_6,is_compressed:t.field_8.field_7===void 0?!0:t.field_8.field_7,statistics:t.field_8.field_8};return{type:r,uncompressed_page_size:n,compressed_page_size:i,crc:o,data_page_header:f,index_page_header:s,dictionary_page_header:l,data_page_header_v2:d}}function Wt(e,{metadata:t},r){let n=[];for(let i of r.chunks){let{path_in_schema:o}=i.columnMetadata,f=_e(t.schema,o),s={pathInSchema:o,element:f[f.length-1].element,schemaPath:f,...e,...i.columnMetadata,parsers:{...M,...e.parsers}},{startByte:l,endByte:d}=i.range;"pageLocations"in i?n.push({pathInSchema:o,data:zt(e,r,i,i.pageLocations,s)}):"offsetIndex"in i?n.push({pathInSchema:o,data:Promise.resolve(e.file.slice(i.offsetIndex.startByte,i.offsetIndex.endByte)).then((c)=>{let a=ie({view:new DataView(c),offset:0}).page_locations;return zt(e,r,i,a,s)})}):n.push({pathInSchema:o,data:Promise.resolve(e.file.slice(l,d)).then((c)=>{let a={view:new DataView(c),offset:0};return Je(a,r,s,e.onPage)})})}return{groupStart:r.groupStart,groupRows:r.groupRows,selectStart:r.selectStart,selectEnd:r.selectEnd,asyncColumns:n}}async function zt(e,t,r,n,i){let{data_page_offset:o,dictionary_page_offset:f}=r.columnMetadata,{selectStart:s,selectEnd:l}=t,{startByte:d,endByte:c}=r.range,a=-1,u=f||o<n[0].offset;for(let _=0;_<n.length;_++){let w=n[_],A=Number(w.first_row_index),I=_+1<n.length?Number(n[_+1].first_row_index):t.groupRows;a<0&&I>s&&(d=Number(w.offset),a=A),A<l&&(c=Number(w.offset)+w.compressed_page_size)}a<0&&(a=0);let m;if(u&&a){let _=Number(n[0].offset)-r.range.startByte,[w,A]=await Promise.all([e.file.slice(r.range.startByte,Number(n[0].offset)),e.file.slice(d,c)]),I=new Uint8Array(_+A.byteLength);I.set(new Uint8Array(w,0,_)),I.set(new Uint8Array(A),_),m=new DataView(I.buffer)}else u?m=new DataView(await e.file.slice(r.range.startByte,c)):m=new DataView(await e.file.slice(d,c));let p={view:m,offset:0},g=a?{...t,groupStart:t.groupStart+a,selectStart:t.selectStart-a,selectEnd:t.selectEnd-a}:t,{data:y,skipped:h}=Je(p,g,i,e.onPage);return{data:y,skipped:a+h}}async function Qe({asyncColumns:e},t,r,n,i){let o=await Promise.all(e.map((a)=>a.data.then(({skipped:u,data:m})=>({skipped:u,data:Ge(m)})))),f=r-t;if(i==="object"){let a=Array(f);for(let u=0;u<f;u++){let m={};for(let p=0;p<e.length;p++){let{data:g,skipped:y}=o[p];m[e[p].pathInSchema[0]]=g[t+u-y]}a[u]=m}return a}let s=e.map((a)=>a.pathInSchema[0]).filter((a)=>!n||n.includes(a)),l=n??s,d=l.map((a)=>e.findIndex((u)=>u.pathInSchema[0]===a)),c=Array(f);for(let a=0;a<f;a++){let u=Array(e.length);for(let m=0;m<l.length;m++){let p=d[m];if(p<0)throw new Error(`parquet column not found: ${l[m]}`);let{data:g,skipped:y}=o[p];u[m]=g[t+a-y]}c[a]=u}return c}function Xe(e,t,r){let{asyncColumns:n}=e,i={...M,...r},o=[];for(let f of t.children)if(f.children.length){let s=n.filter((l)=>l.pathInSchema[0]===f.element.name);if(!s.length)continue;o.push({pathInSchema:f.path,data:(async()=>{let l=await Promise.all(s.map((p)=>p.data)),d=new Map,c=l.map(({data:p})=>Ge(p)),a=Math.max(e.selectStart??0,...l.map((p)=>p.skipped)),u=Math.min(e.selectEnd??1/0,...l.map((p,g)=>p.skipped+c[g].length));for(let p=0;p<s.length;p++){let g=a-l[p].skipped,y=Math.max(0,u-a);d.set(s[p].pathInSchema.join("."),c[p].slice(g,g+y))}X(d,f,i);let m=d.get(f.element.name);if(!m)throw new Error("parquet column data not assembled");return{data:[m],skipped:a}})()})}else{let s=n.find((l)=>l.pathInSchema[0]===f.element.name);s&&o.push(s)}return{...e,asyncColumns:o}}async function Ht(e){let t=await jn(e);return{options:t,plan:St(t)}}async function jn(e){let t=e.metadata??await G(e.file,e),r=R(t).children.map((f)=>f.element.name),i=Ae(e.filter).filter((f)=>!r.includes(f));if(i.length)throw new Error(`parquet filter columns not found: ${i.join(", ")}`);if(e.columns){let f=e.columns.filter((s)=>!r.includes(s));if(f.length)throw new Error(`parquet column not found: ${f[0]}`)}let o={...e,metadata:t};return o=await Vn(o),o=await zn(o),o}function Kt(e,t){let r={...e,file:je(e.file,t)};return t.groups.map((n)=>Wt(r,t,n))}async function Vn(e){if(!e.useBloomFilters||!e.filter||!e.metadata)return e;let t=R(e.metadata),r={};for(let i of t.children)r[i.element.name]=i.element;let n=await Ot({file:e.file,metadata:e.metadata,filter:e.filter,filterStrict:e.filterStrict});return{...e,bloomFiltersByGroup:n,schemaElements:r}}async function zn(e){if(!e.usePageIndex||!e.filter||!e.metadata)return e;let{pageRangesByGroup:t,pageLocationsByGroup:r}=await Mt({file:e.file,metadata:e.metadata,filter:e.filter,filterStrict:e.filterStrict,rowStart:e.rowStart,rowEnd:e.rowEnd,columns:e.columns,bloomFiltersByGroup:e.bloomFiltersByGroup,schemaElements:e.schemaElements,parsers:e.parsers});return{...e,pageRangesByGroup:t,pageLocationsByGroup:r}}var Zt=Symbol("rowIndex");async function Re(e){e.metadata??(e.metadata=await G(e.file,e));let{rowStart:t=0,rowEnd:r,columns:n,onChunk:i,onComplete:o,rowFormat:f,filter:s,filterStrict:l=!0}=e;if(s&&f!=="object")throw new Error('parquet filter requires rowFormat: "object"');if(e.includeRowIndex&&f!=="object")throw new Error('parquet includeRowIndex requires rowFormat: "object"');let d=Ae(s),c=n;if(n&&d.length){let _=new Set(n),w=d.filter((A)=>!_.has(A));w.length&&(c=[...n,...w])}let a=c===n?e:{...e,columns:c},u=await Ht(a),m=u.options,p=c!==n,g=Kt(m,u.plan);if(!o&&!i){await et(g);return}if(!m.metadata)throw new Error("parquet requires metadata");let y=R(m.metadata),h=g.map((_)=>Xe(_,y,e.parsers));if(i)for(let _ of h)for(let w of _.asyncColumns)w.data.then(({data:A,skipped:I})=>{let x=_.groupStart+I;for(let E of A)i({columnName:w.pathInSchema[0],columnData:E,rowStart:x,rowEnd:x+E.length}),x+=E.length},()=>{});if(o){await et(h);let _=[];for(let w of h){let A=w.selectStart??Math.max(t-w.groupStart,0),I=w.selectEnd??Math.min((r??1/0)-w.groupStart,w.groupRows),x=f==="object"?await Qe(w,A,I,c,"object"):await Qe(w,A,I,n,"array");if(e.includeRowIndex)for(let E=0;E<x.length;E++)Object.defineProperty(x[E],Zt,{value:w.groupStart+A+E});if(s){for(let E of x)if(F(E,s,l)){if(p&&n)for(let L of d)n.includes(L)||delete E[L];_.push(E)}}else Ye(_,x)}o(_)}else await et(h)}async function et(e){let t=e.flatMap((i)=>i.asyncColumns.map((o)=>o.data)),n=(await Promise.allSettled(t)).find((i)=>i.status==="rejected");if(n)throw n.reason}function tt(e){return new Promise((t,r)=>{Re({...e,rowFormat:"object",onComplete:t}).catch(r)})}return fn(Wn);})();
 return hyparquet;
 }
 
 /* ------------------- Constants ------------------- */
 
 const DEFAULT_DATA_DIR = "assets/data/demo/ed.ac.uk/";
-const DEMO_TREE_API =
-  "https://api.github.com/repos/overbrowsing/strata/git/trees/HEAD?recursive=1";
-const REGISTRY_BASE =
-  "https://raw.githubusercontent.com/overbrowsing/web-archive.txt/main/registry";
-const REGISTRY_API =
-  "https://api.github.com/repos/overbrowsing/web-archive.txt/contents/registry";
+const DEMO_FILES = ["summary.parquet", "captures.parquet"];
 const REPLAY_FALLBACK = {
-  no_toolbar: ["no_toolbar", "rewritten", "raw"],
-  rewritten: ["rewritten", "no_toolbar", "raw"],
-  raw: ["raw", "no_toolbar", "rewritten"],
+  noToolbar: ["noToolbar", "rewritten", "raw"],
+  rewritten: ["rewritten", "noToolbar", "raw"],
+  raw: ["raw", "noToolbar", "rewritten"],
 };
 
 const DAY_MS = 86400000;
@@ -39,7 +34,7 @@ const PLOT_EDGE_PAD = 5;
 
 const ZOOM_MIN_PX_YEAR = 2;
 const ZOOM_MAX_PX_YEAR = 50000;
-const ROW_MIN_H = 0.0001;
+const ROW_MIN_H = .0001;
 const ROW_MAX_H = 32;
 const DENSE_ROW_H = 1;
 const DENSE_MAX_STACK = 16;
@@ -245,13 +240,13 @@ const ERAS = [
     zoom: 2,
     lane: 3,
   },
-].map((era) => ({
+].map(era => ({
   ...era,
   startMs: Date.parse(era.start),
   endMs: Date.parse(era.end),
 }));
 
-const TOP_ERAS = ERAS.filter((era) => era.zoom === 0)
+const TOP_ERAS = ERAS.filter(era => era.zoom === 0)
   .sort((a, b) => a.startMs - b.startMs)
   .map((era, i, sorted) => ({
     label: era.label,
@@ -270,7 +265,7 @@ const EMPTY_MESSAGE =
 
 /* ------------------- Elements ------------------- */
 
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 const viewport = $("timeline-viewport");
 const surface = $("timeline-surface");
@@ -349,6 +344,7 @@ const viewerArchiveEl = $("viewer-archive");
 const viewerDateEl = $("viewer-date");
 const viewerCountEl = $("viewer-count");
 const viewerExternalLink = $("viewer-external-link");
+const viewerMeasureLink = $("viewer-measure-link");
 const viewerMessage = $("viewer-message");
 const viewerAddress = viewerHostEl.parentElement;
 const centreAddress = () => {
@@ -361,12 +357,12 @@ const viewerNextButton = $("viewer-next-button");
 const viewerCloseButton = $("viewer-close-button");
 
 const dpr = window.devicePixelRatio || 1;
-const cssToken = (name) =>
+const cssToken = name =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const hexToRgb = (hex) => {
+const hexToRgb = hex => {
   const h = hex.replace("#", "");
   const full = h.length === 3 ? h.replace(/./g, "$&$&") : h;
-  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+  return [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16));
 };
 const SANS = getComputedStyle(document.body).fontFamily;
 const FONT_SM = `${getComputedStyle(document.documentElement).getPropertyValue("--size-small").trim() || "13.5px"} ${SANS}`;
@@ -384,7 +380,7 @@ const readTheme = () => {
   FG_RGB = hexToRgb(cssToken("--fg"));
   GREEN_RGB = hexToRgb(cssToken("--green"));
   FG = FG_RGB.join(",");
-  SHADE_RGB = [0, 1, 2, 3, 4].map((n) => hexToRgb(cssToken(`--shade-${n}`)));
+  SHADE_RGB = [0, 1, 2, 3, 4].map(n => hexToRgb(cssToken(`--shade-${n}`)));
   GREY_RGB = hexToRgb(cssToken("--shade-2"));
   BG = hexToRgb(cssToken("--bg")).join(",");
   GREEN = GREEN_RGB.join(",");
@@ -407,6 +403,7 @@ const ICON_PATHS = {
   back: '<path d="M10 3.5 5.5 8l4.5 4.5"/>',
   forward: '<path d="M6 3.5 10.5 8 6 12.5"/>',
   reload: '<path d="M13.78 2.23v3.15h-3.15m3.15 2.62A5.78 5.78 0 1 1 8 2.23c1.62 0 3.45.29 5.78 3.15"/>',
+  measure: '<path d="M2.5 11.5a5.5 5.5 0 1 1 11 0M8 11.5l2.5-4"/>',
   popout: '<path d="M13 3 8 8m2-5h3v3M7.5 3H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8.5"/>',
   inspect: '<path d="m10.25 10.25 3.25 3.25M2.5 7a4.5 4.5 0 1 0 8.99.01A4.5 4.5 0 0 0 2.5 7"/>',
   filter: '<path d="M2.5 3.5h11l-4.25 5v5h-2.5v-5l-4.25-5"/>',
@@ -431,7 +428,7 @@ let visible = [];
 let currentRows = [];
 let allArchives = [];
 let selectedArchives = new Set();
-let selectedScopes = new Set(SCOPES.map((s) => s.id));
+let selectedScopes = new Set(SCOPES.map(s => s.id));
 let scopeCounts = new Map();
 let populationCurve = [];
 let maxPopulation = 1;
@@ -470,20 +467,14 @@ let viewerRequestId = 0;
 
 const squarePath = (ctx, x, y, r) => ctx.rect(x - r, y - r, r * 2, r * 2);
 
-const HTML_ESCAPES = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-const esc = (value) => String(value).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
-const INK_LINE = 0.17;
-const INK_MUTED = 0.6;
-const INK_RAISED = 0.06;
-const ink = (alpha) => `rgba(${FG},${alpha})`;
+const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => HTML_ESCAPES[c]);
+const INK_LINE = .17;
+const INK_MUTED = .6;
+const INK_RAISED = .06;
+const ink = alpha => `rgba(${FG},${alpha})`;
 const solidCache = new Map();
-const solid = (alpha) => {
+const solid = alpha => {
   const key = Math.round(alpha * 100);
   if (!solidCache.has(key)) {
     const fg = FG.split(",");
@@ -493,7 +484,7 @@ const solid = (alpha) => {
   return solidCache.get(key);
 };
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const pad2 = (n) => String(n).padStart(2, "0");
+const pad2 = n => String(n).padStart(2, "0");
 const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
 const maxOf = (values, initial = -Infinity) => {
   let max = initial;
@@ -511,15 +502,17 @@ const lowerBound = (sorted, value) => {
   return lo;
 };
 
-const toWayback = (ms) => {
-  const d = new Date(ms);
-  return (
-    `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}` +
-    `${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}${pad2(d.getUTCSeconds())}`
-  );
-};
+const toStamp = date => date.toISOString().replace(/\D/g, "").slice(0, 14);
+function fromStamp(stamp) {
+  const m = /^(\d{4})(\d\d)?(\d\d)?(\d\d)?(\d\d)?(\d\d)?/.exec(stamp);
+  if (!m) return null;
+  const [year, month, day, hour, minute, second] = m.slice(1).map(Number);
+  return new Date(Date.UTC(year, (month || 1) - 1, day || 1, hour || 0, minute || 0, second || 0));
+}
 
-const prettyDate = (ms) => {
+const toWayback = ms => toStamp(new Date(ms));
+
+const prettyDate = ms => {
   return new Date(ms).toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
@@ -527,7 +520,7 @@ const prettyDate = (ms) => {
   });
 };
 
-const prettyDateTime = (ms) => {
+const prettyDateTime = ms => {
   return new Date(ms).toLocaleString("en-GB", {
     day: "2-digit",
     month: "short",
@@ -537,7 +530,7 @@ const prettyDateTime = (ms) => {
   });
 };
 
-const formatSpan = (ms) => {
+const formatSpan = ms => {
   const days = Math.max(1, Math.floor(ms / DAY_MS));
   const years = Math.floor(days / 365);
   const months = Math.floor((days % 365) / 30);
@@ -562,41 +555,252 @@ const sizeCanvas = (canvas, width, height) => {
   return ctx;
 };
 
-/* ------------------- web-archive.txt registry ------------------- */
+/* ------------------- Addresses ------------------- */
 
-const descriptorCache = new Map();
-const replayCache = new Map();
-let registryIdsPromise = null;
-
-const tomlSection = (text, name) => {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex((line) => line.trim() === `[${name}]`);
-  if (start < 0) return "";
-  const end = lines.findIndex((line, i) => i > start && /^\s*\[/.test(line));
-  return lines.slice(start + 1, end < 0 ? undefined : end).join("\n");
-};
-
-const parseArchiveDescriptor = (text) => {
-  const archive = tomlSection(text, "archive");
-  const replaySection = tomlSection(text, "replay");
-  const id = archive.match(/^\s*id\s*=\s*"([^"]+)"/m)?.[1] ?? null;
-  const nameValue =
-    archive.match(/^\s*name\s*=\s*(\[[\s\S]*?\]|"[^"]*")\s*$/m)?.[1] ?? "";
-  const names = (nameValue.match(/"([^"]*)"/g) || []).map((q) => q.slice(1, -1));
-  const english = nameValue.match(/\ben\s*=\s*"([^"]*)"/)?.[1] ?? null;
-  const replay = {};
-  for (const mode of ["rewritten", "no_toolbar", "raw"]) {
-    const match = replaySection.match(
-      new RegExp(`^\\s*${mode}\\s*=\\s*"([^"]*)"`, "m")
-    );
-    if (match) replay[mode] = match[1];
+function address(url) {
+  try {
+    const { host, pathname, search } = new URL(url);
+    return `http://${host.replace(/^www\d*\./, "")}${pathname.replace(/(.)\/$/, "$1")}${search}`;
+  } catch {
+    return String(url);
   }
-  return { id, names, english, replay };
+}
+
+const fill = (template, values) =>
+  template.replace(/(=?)\{(\w+)\}/g, (whole, eq, key) => {
+    const value = values[key];
+    if (value == null) return whole;
+    return eq ? `=${encodeURIComponent(value)}` : String(value);
+  });
+
+const toLink = ({ archive, from, to, url }) =>
+  `#${[archive, [from, to].filter(Boolean).join("-"), url].filter(Boolean).join("/")}`;
+
+const fromLink = link => /^#(?:(?<archive>[\w,-]+)\/)?(?<from>\d{4,14})(?:-(?<to>\d{4,14}))?\/(?<url>.+)$/.exec(link)?.groups ?? {};
+
+/* ------------------- TOML ------------------- */
+
+const TOML_SPACE = /[ \t]*/y;
+const TOML_GAP = /(?:[ \t\r\n]+|#[^\n]*)*/y;
+const TOML_COMMENT = /#[^\n]*/y;
+const TOML_KEY = /[A-Za-z0-9_-]+/y;
+const TOML_VALUE = /[^\s,\]}#]+/y;
+const TOML_ESCAPES = { n: "\n", t: "\t", r: "\r", b: "\b", f: "\f" };
+
+function parseTOML(src) {
+  const root = {}, comments = {};
+  let i = 0, path = [], table = root;
+
+  const fail = what => {
+    throw new SyntaxError(`TOML: expected ${what} on line ${src.slice(0, i).split("\n").length}`);
+  };
+  const eat = pattern => {
+    pattern.lastIndex = i;
+    const m = pattern.exec(src);
+    if (m) i = pattern.lastIndex;
+    return m?.[0];
+  };
+  const take = text => src.startsWith(text, i) && !!(i += text.length);
+  const need = text => take(text) || fail(`"${text}"`);
+  const quoted = () => src[i] === '"' || src[i] === "'";
+
+  function string() {
+    const quote = src[i], triple = quote.repeat(3), long = src.startsWith(triple, i), end = long ? triple : quote;
+    let out = "";
+
+    for (i += end.length; i < src.length; i++) {
+      if (take(end)) return out;
+      const c = src[i];
+      if (c === "\n" && !long) break;
+      if (c !== "\\" || quote === "'") {
+        out += c;
+        continue;
+      }
+      const code = src[++i], size = { u: 4, U: 8 }[code];
+      if (size) {
+        out += String.fromCodePoint(parseInt(src.slice(i + 1, i + 1 + size), 16));
+        i += size;
+      } else out += TOML_ESCAPES[code] ?? code;
+    }
+
+    return fail("a closing quote");
+  }
+
+  function keys() {
+    const out = [];
+    do {
+      eat(TOML_SPACE);
+      out.push(quoted() ? string() : eat(TOML_KEY) ?? fail("a key"));
+      eat(TOML_SPACE);
+    } while (take("."));
+    return out;
+  }
+
+  function list(close, item) {
+    for (eat(TOML_GAP); !take(close); eat(TOML_GAP)) {
+      item();
+      eat(TOML_GAP);
+      if (!take(",") && src[i] !== close) fail(`"," or "${close}"`);
+    }
+  }
+
+  function value() {
+    eat(TOML_SPACE);
+    if (quoted()) return string();
+    if (take("[")) {
+      const out = [];
+      list("]", () => out.push(value()));
+      return out;
+    }
+    if (take("{")) {
+      const out = {};
+      list("}", () => pair(out));
+      return out;
+    }
+
+    const word = eat(TOML_VALUE) ?? fail("a value");
+    if (word === "true" || word === "false") return word === "true";
+    const number = Number(word.replace(/_/g, ""));
+    return isNaN(number) ? word : number;
+  }
+
+  function pair(target) {
+    const at = keys();
+    need("=");
+    for (const key of at.slice(0, -1)) target = target[key] ??= {};
+    target[at.at(-1)] = value();
+    return at;
+  }
+
+  function open(at, many) {
+    let node = root;
+    for (const [n, key] of at.entries()) {
+      node[key] ??= many && n === at.length - 1 ? [] : {};
+      node = node[key];
+      if (!Array.isArray(node)) continue;
+      if (many && n === at.length - 1) node.push({});
+      node = node.at(-1);
+    }
+    return node;
+  }
+
+  for (eat(TOML_GAP); i < src.length; eat(TOML_GAP)) {
+    if (take("[")) {
+      const many = take("[");
+      path = keys();
+      need(many ? "]]" : "]");
+      table = open(path, many);
+      eat(TOML_SPACE);
+      eat(TOML_COMMENT);
+    } else {
+      const at = pair(table);
+      eat(TOML_SPACE);
+      const note = eat(TOML_COMMENT)?.slice(1).trim();
+      if (note) comments[[...path, ...at].join(".")] = note;
+    }
+    if (i < src.length && !/[\r\n]/.test(src[i])) fail("the end of the line");
+  }
+
+  return Object.defineProperty(root, "__comments", { value: comments });
+}
+
+/* ------------------- web-archive.txt ------------------- */
+
+const REGISTRY_REPO = "overbrowsing/web-archive.txt";
+
+const REGISTRY_HOME = "https://overbrowsing.com/web-archive.txt/registry";
+const REGISTRY_HOME_FILES = `${REGISTRY_HOME}/files.json`;
+const REGISTRY_CDN = `https://cdn.jsdelivr.net/gh/${REGISTRY_REPO}@main/registry`;
+const REGISTRY_CDN_FILES = `https://data.jsdelivr.com/v1/packages/gh/${REGISTRY_REPO}@main?structure=flat`;
+const REGISTRY_GITHUB = `https://raw.githubusercontent.com/${REGISTRY_REPO}/main/registry`;
+const REGISTRY_GITHUB_FILES = `https://api.github.com/repos/${REGISTRY_REPO}/contents/registry?ref=main`;
+
+const registryHome = { up: true };
+
+async function archiveFiles(getJson) {
+  for (const source of [REGISTRY_HOME_FILES, REGISTRY_CDN_FILES]) {
+    try {
+      const { files } = await getJson(source);
+      const listed = files
+        .map(({ name, hash }) => ({ id: /^\/registry\/([\w-]+)\/web-archive\.txt$/.exec(name)?.[1], hash }))
+        .filter(({ id }) => id);
+      if (listed.length) return listed;
+    } catch {
+      registryHome.up = false;
+    }
+  }
+
+  const entries = await getJson(REGISTRY_GITHUB_FILES);
+  return entries.filter(({ type }) => type === "dir").map(({ name }) => ({ id: name, hash: null }));
+}
+
+async function archiveText(id, getText, isCurrent = () => true) {
+  for (const source of registryHome.up ? [REGISTRY_HOME, REGISTRY_CDN] : [REGISTRY_CDN]) {
+    try {
+      const text = await getText(`${source}/${id}/web-archive.txt`);
+      if (await isCurrent(text)) return text;
+    } catch (err) {
+      if (source === REGISTRY_HOME) registryHome.up = false;
+      else if (err.status === 404) throw err;
+    }
+  }
+  return getText(`${REGISTRY_GITHUB}/${id}/web-archive.txt`);
+}
+
+const yearOf = value => +(/^\s*(\d{4})/.exec(value ?? "")?.[1] ?? 0) || null;
+
+const yearSpan = value => {
+  const [from, to] = String(value ?? "").split("/");
+  return [yearOf(from), yearOf(to)];
 };
+
+function collectionFor({ collections = [] }, year) {
+  const covers = ({ from, to }) => (from ?? 0) <= year && year <= (to ?? 9999);
+  return (collections.find(covers) ?? collections[0])?.id;
+}
+
+const online = service => (service?.endpoint && (service.access ?? "online") === "online" ? service.endpoint : null);
+
+function namesOf(name) {
+  const parts = [].concat(name ?? []);
+  const other = key => parts.find(part => part?.[key])?.[key] ?? null;
+  return { name: parts.find(part => typeof part === "string") ?? null, english: other("en"), alternative: other("alt") };
+}
+
+function readArchive({ archive = {}, api = {}, replay = {}, __comments: notes = {} }) {
+  const { organisation = {}, scope = {} } = archive;
+  const established = yearOf(archive.established), [from, to] = yearSpan(scope.coverage);
+  return {
+    id: archive.id,
+    ...namesOf(archive.name),
+    website: archive.website,
+    established,
+    organisation: namesOf(organisation.name),
+    locations: [].concat(organisation.location ?? []),
+    domains: (scope.domains ?? []).map(domain => domain.toLowerCase().replace(/^\./, "")),
+    crawl: [].concat(scope.crawl ?? []),
+    legalDeposit: (scope.authority?.type ?? scope.authority) === "legal_deposit",
+    coverage: { from: from ?? established, to },
+    collections: (scope.collections ?? []).map(({ id, coverage }) => {
+      const [start, end] = yearSpan(coverage);
+      return { id, from: start, to: end };
+    }),
+    cdx: online(api.cdx?.query),
+    timemap: online(api.memento?.timemap),
+    timegate: online(api.memento?.timegate),
+    replay: { raw: replay.raw ?? null, noToolbar: replay.no_toolbar ?? null, rewritten: replay.rewritten ?? null },
+    limited: api.rate_limit,
+    limitNote: notes["api.rate_limit"],
+  };
+}
+
+const archiveCache = new Map();
+const replayCache = new Map();
+let listIdsPromise = null;
 
 const archiveTitles = new Map();
 
-const shortArchive = (id) => id.toUpperCase();
+const shortArchive = id => id.toUpperCase();
 
 const KNOWN_NAMES = {
   euwa: "European Union Web Archive",
@@ -609,60 +813,62 @@ const KNOWN_NAMES = {
 };
 
 
-const titleArchive = (id, descriptor) => {
+const titleArchive = (id, archive) => {
   const short = shortArchive(id);
-  const native = descriptor?.names[0] || KNOWN_NAMES[id.toLowerCase()];
+  const native = archive?.name || KNOWN_NAMES[id.toLowerCase()];
   if (!native) return { name: short, label: short, code: short, full: "" };
-  const name = descriptor?.english || native;
+  const name = archive?.english || native;
   const extra =
-    descriptor?.english && descriptor.english !== native ? native : short;
+    archive?.english && archive.english !== native ? native : short;
   return { name, label: `${name} (${extra})`, code: short, full: name };
 };
 
-const archiveLabel = (name) => {
+const archiveLabel = name => {
   const { code, name: full } = archiveParts(name);
   return !full ? code : full.toLowerCase().startsWith(code.toLowerCase() + " ") ? full : `${code} ${full}`;
 };
 
-const archiveParts = (name) => {
+const archiveParts = name => {
   for (const title of archiveTitles.values())
     if (title.name === name || title.code === name)
       return { code: title.code, name: title.full };
   const code = name
     .replace(/\(.*?\)/g, "")
     .split(/\s+/)
-    .map((word) => word.match(/\p{L}/u)?.[0] || "")
+    .map(word => word.match(/\p{L}/u)?.[0] || "")
     .join("")
     .slice(0, 6)
     .toUpperCase();
   return /^[A-Z0-9]{2,10}$/.test(name) ? { code: name, name: "" } : { code, name };
 };
 
-const registryIds = () => {
-  registryIdsPromise ??= fetch(REGISTRY_API)
-    .then((res) => {
-      if (!res.ok) throw new Error(`registry listing responded ${res.status}`);
-      return res.json();
-    })
-    .then((entries) => entries.filter((e) => e.type === "dir").map((e) => e.name))
-    .catch((err) => {
+const read = async (url, type, options) => {
+  const res = await fetch(url, { signal: AbortSignal.timeout(10000), ...options });
+  if (!res.ok) throw Object.assign(new Error(res.status), { status: res.status });
+  return res[type]();
+};
+
+const listIds = () => {
+  listIdsPromise ??= archiveFiles(url => read(url, "json", { cache: "no-cache" }))
+    .then(files => files.map(({ id }) => id))
+    .catch(err => {
       console.warn("Could not list the web-archive.txt registry:", err);
       return [];
     });
-  return registryIdsPromise;
+  return listIdsPromise;
 };
 
-const DESCRIPTOR_TTL = 7 * 86400000;
+const ARCHIVE_TTL = 7 * 86400000;
 
-const storedDescriptor = (id) => {
+const storedArchive = id => {
   try {
     const saved = JSON.parse(localStorage.getItem(`strata:wat:${id}`));
-    if (saved && Date.now() - saved.at < DESCRIPTOR_TTL) return saved.text;
+    if (saved && Date.now() - saved.at < ARCHIVE_TTL) return saved.text;
   } catch {}
   return null;
 };
 
-const storeDescriptor = (id, text) => {
+const storeArchive = (id, text) => {
   try {
     localStorage.setItem(
       `strata:wat:${id}`,
@@ -672,22 +878,18 @@ const storeDescriptor = (id, text) => {
   return text;
 };
 
-const fetchDescriptor = (id) => {
-  if (!descriptorCache.has(id)) {
-    const saved = storedDescriptor(id);
-    descriptorCache.set(
+const getArchive = id => {
+  if (!archiveCache.has(id)) {
+    const saved = storedArchive(id);
+    archiveCache.set(
       id,
       (saved !== null
         ? Promise.resolve(saved)
-        : fetch(`${REGISTRY_BASE}/${id}/web-archive.txt`)
-            .then((res) => {
-              if (!res.ok) throw new Error(res.status);
-              return res.text();
-            })
-            .then((text) => storeDescriptor(id, text))
+        : archiveText(id, url => read(url, "text"))
+            .then(text => storeArchive(id, text))
       )
-        .then(parseArchiveDescriptor)
-        .catch((err) => {
+        .then(text => readArchive(parseTOML(text)))
+        .catch(err => {
           console.warn(
             `Could not load web-archive.txt descriptor for "${id}":`,
             err
@@ -696,10 +898,10 @@ const fetchDescriptor = (id) => {
         })
     );
   }
-  return descriptorCache.get(id);
+  return archiveCache.get(id);
 };
 
-const normaliseLabel = (s) =>
+const normaliseLabel = s =>
   ` ${s
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
@@ -716,50 +918,51 @@ const resolveReplay = (archiveId, archiveLabel) => {
 
 const lookupReplay = async (id, label) => {
   if (id) {
-    const descriptor = await fetchDescriptor(id);
-    if (descriptor) return { id, replay: descriptor.replay };
+    const archive = await getArchive(id);
+    if (archive) return { ...archive, id };
   }
   if (!label) return null;
 
-  const direct = await fetchDescriptor(label.toLowerCase());
-  if (direct) return { id: label.toLowerCase(), replay: direct.replay };
+  const direct = await getArchive(label.toLowerCase());
+  if (direct) return { ...direct, id: label.toLowerCase() };
 
   const wanted = normaliseLabel(label);
-  for (const registryId of await registryIds()) {
-    const descriptor = await fetchDescriptor(registryId);
-    const names = descriptor
-      ? [descriptor.id, ...descriptor.names].filter(Boolean)
+  for (const registryId of await listIds()) {
+    const archive = await getArchive(registryId);
+    const names = archive
+      ? [archive.id, archive.name, archive.english, archive.alternative].filter(Boolean)
       : [];
-    if (names.some((name) => normaliseLabel(name).includes(wanted))) {
-      return { id: registryId, replay: descriptor.replay };
+    if (names.some(name => normaliseLabel(name).includes(wanted))) {
+      return { ...archive, id: registryId };
     }
   }
   return null;
 };
 
-const targetURL = (url) => {
+const targetUrl = url => {
   if (/^https?:\/\//i.test(url)) return url;
   return url.includes("/") ? `https://${url}` : `https://${url}/`;
 };
 
-const mementoURL = (resolved, ts, url, mode = "no_toolbar") => {
+const replayUrl = (resolved, ts, url, mode = "noToolbar") => {
   const datetime = ts.padEnd(14, "0");
-  const template = (REPLAY_FALLBACK[mode] || REPLAY_FALLBACK.no_toolbar)
-    .map((m) => resolved?.replay?.[m])
+  const template = (REPLAY_FALLBACK[mode] || REPLAY_FALLBACK.noToolbar)
+    .map(m => resolved?.replay?.[m])
     .find(Boolean);
   if (template) {
-    return template
-      .replace("{datetime}", datetime)
-      .replace("{collection}", "")
-      .replace("{url}", targetURL(url));
+    return fill(template, {
+      datetime,
+      collection: collectionFor(resolved, +datetime.slice(0, 4)) ?? "",
+      url: targetUrl(url),
+    });
   }
-  const suffix = { raw: "id_", no_toolbar: "if_" }[mode] || "";
-  return `https://web.archive.org/web/${datetime}${suffix}/${targetURL(url)}`;
+  const suffix = { raw: "id_", noToolbar: "if_" }[mode] || "";
+  return `https://web.archive.org/web/${datetime}${suffix}/${targetUrl(url)}`;
 };
 
 /* ------------------- Pluto ingest (worker) ------------------- */
 
-const plutoIngest = (hyparquet) => {
+const plutoIngest = hyparquet => {
   const ALIVE_STATES = new Set(["S0", "S1", "S2"]);
   const TABLE_PATTERNS = {
     urls: /(^|\/)urls(\/[^/]+)?\.parquet$/i,
@@ -794,12 +997,12 @@ const plutoIngest = (hyparquet) => {
   };
 
   const PARSERS = {
-    timestampFromMilliseconds: (value) => Number(value),
-    timestampFromMicroseconds: (value) => Number(value) / 1e3,
-    timestampFromNanoseconds: (value) => Number(value) / 1e6,
+    timestampFromMilliseconds: value => Number(value),
+    timestampFromMicroseconds: value => Number(value) / 1e3,
+    timestampFromNanoseconds: value => Number(value) / 1e6,
   };
 
-  const toMs = (value) => {
+  const toMs = value => {
     if (value == null) return null;
     const ms =
       typeof value === "number"
@@ -811,7 +1014,7 @@ const plutoIngest = (hyparquet) => {
     return Number.isNaN(ms) ? null : ms;
   };
 
-  const monthIndex = (ms) => {
+  const monthIndex = ms => {
     const days = Math.floor(ms / 86400000) + 719468;
     const era = Math.floor(days / 146097);
     const doe = days - era * 146097;
@@ -842,8 +1045,8 @@ const plutoIngest = (hyparquet) => {
         hyparquet.parquetMetadataAsync(buffer, { initialFetchSize: 16384 })
       );
     const metadata = await metadataCache.get(file);
-    const present = new Set(metadata.schema.map((element) => element.name));
-    const columns = wanted.filter((name) => present.has(name));
+    const present = new Set(metadata.schema.map(element => element.name));
+    const columns = wanted.filter(name => present.has(name));
     return { buffer, metadata, columns };
   };
 
@@ -851,7 +1054,7 @@ const plutoIngest = (hyparquet) => {
     const { buffer, metadata, columns } = await openParquet(file, wanted);
     const length = Number(metadata.num_rows);
     const data = Object.fromEntries(
-      wanted.map((name) => [name, new Array(length).fill(null)])
+      wanted.map(name => [name, new Array(length).fill(null)])
     );
     await hyparquet.parquetRead({
       file: buffer,
@@ -867,15 +1070,15 @@ const plutoIngest = (hyparquet) => {
     return { length, data };
   };
 
-  const rowCount = async (file) =>
+  const rowCount = async file =>
     Number((await openParquet(file, [])).metadata.num_rows);
 
   const decoder = new TextDecoder();
-  const RAW = { ...PARSERS, stringFromBytes: (bytes) => bytes };
-  const text = (value) =>
+  const RAW = { ...PARSERS, stringFromBytes: bytes => bytes };
+  const text = value =>
     value instanceof Uint8Array ? decoder.decode(value) : value;
 
-  const hashBytes = (bytes) => {
+  const hashBytes = bytes => {
     let h = 2166136261;
     for (let i = 0; i < bytes.length; i++)
       h = Math.imul(h ^ bytes[i], 16777619);
@@ -884,13 +1087,13 @@ const plutoIngest = (hyparquet) => {
 
   const readFiltered = async (file, wanted, keys, test, onGroup, rawKeys) => {
     const { buffer, metadata, columns } = await openParquet(file, wanted);
-    const data = Object.fromEntries(wanted.map((name) => [name, []]));
-    const rest = columns.filter((name) => !keys.includes(name));
+    const data = Object.fromEntries(wanted.map(name => [name, []]));
+    const rest = columns.filter(name => !keys.includes(name));
     const read = async (names, rowStart, rowEnd, raw) => {
       const out = Object.fromEntries(
-        names.map((name) => [name, new Array(rowEnd - rowStart).fill(null)])
+        names.map(name => [name, new Array(rowEnd - rowStart).fill(null)])
       );
-      const present = names.filter((name) => columns.includes(name));
+      const present = names.filter(name => columns.includes(name));
       if (present.length)
         await hyparquet.parquetRead({
           file: buffer,
@@ -931,7 +1134,7 @@ const plutoIngest = (hyparquet) => {
   const encoder = new TextEncoder();
   const ROOT = encoder.encode("root");
 
-  const hostSpan = (bytes) => {
+  const hostSpan = bytes => {
     const n = bytes.length;
     let start = 0;
     for (let i = 0; i + 2 < n && i < 16; i++)
@@ -960,9 +1163,9 @@ const plutoIngest = (hyparquet) => {
     return { from, to, end, n };
   };
 
-  const lower = (c) => (c >= 65 && c <= 90 ? c + 32 : c);
+  const lower = c => (c >= 65 && c <= 90 ? c + 32 : c);
 
-  const hostHash = (bytes) => {
+  const hostHash = bytes => {
     const { from, to } = hostSpan(bytes);
     let h = 2166136261;
     for (let i = from; i < to; i++)
@@ -978,15 +1181,15 @@ const plutoIngest = (hyparquet) => {
     return true;
   };
 
-  const asBytes = (value) =>
+  const asBytes = value =>
     value instanceof Uint8Array ? value : encoder.encode(value || "");
 
-  const isRootType = (value) => {
+  const isRootType = value => {
     if (!(value instanceof Uint8Array)) return value === "root";
     return value.length === 4 && value.every((c, i) => c === ROOT[i]);
   };
 
-  const isRootPath = (bytes) => {
+  const isRootPath = bytes => {
     const { end, n } = hostSpan(bytes);
     return end === n || (bytes[end] === 47 && end + 1 === n);
   };
@@ -994,7 +1197,7 @@ const plutoIngest = (hyparquet) => {
   let largeRun = null;
 
   const readSubset = async (run, keys, test, label, emit) => {
-    const step = (from, to) => (progress) =>
+    const step = (from, to) => progress =>
       emit({
         type: "progress",
         label,
@@ -1005,11 +1208,11 @@ const plutoIngest = (hyparquet) => {
       COLUMNS.summary,
       keys,
       test,
-      step(0, 0.4),
+      step(0, .4),
       true
     );
     const ids = new Set(summary.data.url_id);
-    const hashes = new Set([...ids].map((id) => hashBytes(asBytes(id))));
+    const hashes = new Set([...ids].map(id => hashBytes(asBytes(id))));
     const keep = (data, i) => {
       const bytes = data.url_id[i];
       if (!(bytes instanceof Uint8Array)) return ids.has(bytes);
@@ -1023,14 +1226,14 @@ const plutoIngest = (hyparquet) => {
           COLUMNS.captures,
           ["url_id"],
           keep,
-          step(0.4, 0.95),
+          step(.4, .95),
           true
         )
       );
     const urlTables = [
       { length: summary.length, data: { ...summary.data, canonical_url: [] } },
     ];
-    emit({ type: "progress", label: "Loading", progress: 0.97 });
+    emit({ type: "progress", label: "Loading", progress: .97 });
     const payload = capturesPayload(
       urlTables,
       captureTables,
@@ -1086,14 +1289,14 @@ const plutoIngest = (hyparquet) => {
   };
 
   const readAllColumns = async (files, wanted) => {
-    return Promise.all(files.map((file) => readColumns(file, wanted)));
+    return Promise.all(files.map(file => readColumns(file, wanted)));
   };
 
-  const classify = (entries) => {
+  const classify = entries => {
     const tables = { urls: [], captures: [], events: [] };
     let summary = null;
     for (const entry of entries) {
-      const table = Object.keys(TABLE_PATTERNS).find((name) =>
+      const table = Object.keys(TABLE_PATTERNS).find(name =>
         TABLE_PATTERNS[name].test(entry.path)
       );
       if (table) tables[table].push(entry);
@@ -1105,7 +1308,7 @@ const plutoIngest = (hyparquet) => {
   const indexer = () => {
     const index = new Map();
     const values = [];
-    const of = (value) => {
+    const of = value => {
       let i = index.get(value);
       if (i === undefined) {
         i = values.length;
@@ -1117,7 +1320,7 @@ const plutoIngest = (hyparquet) => {
     return { of, values };
   };
 
-  const summaryPayload = (summary) => {
+  const summaryPayload = summary => {
     const { length, data } = summary;
     const archives = indexer();
     const keep = [];
@@ -1157,7 +1360,7 @@ const plutoIngest = (hyparquet) => {
     return payload;
   };
 
-  const statesFromSummary = (summary) => {
+  const statesFromSummary = summary => {
     const states = new Map();
     const { length, data } = summary;
     for (let i = 0; i < length; i++)
@@ -1165,7 +1368,7 @@ const plutoIngest = (hyparquet) => {
     return states;
   };
 
-  const statesFromEvents = (tables) => {
+  const statesFromEvents = tables => {
     const latest = new Map();
     let checkedMs = null;
     for (const { length, data } of tables) {
@@ -1301,9 +1504,9 @@ const plutoIngest = (hyparquet) => {
       const order = [];
       for (let i = s; i < e; i++) order.push(i);
       order.sort((a, b) => times[a] - times[b] || a - b);
-      const t = order.map((i) => times[i]);
-      const q = order.map((i) => keys[i]);
-      const u = order.map((i) => override.get(i));
+      const t = order.map(i => times[i]);
+      const q = order.map(i => keys[i]);
+      const u = order.map(i => override.get(i));
       for (let i = s; i < e; i++) {
         times[i] = t[i - s];
         keys[i] = q[i - s];
@@ -1368,7 +1571,7 @@ const plutoIngest = (hyparquet) => {
 
     const positions = [...override.keys()].sort((a, b) => a - b);
     payload.overrideAt = Uint32Array.from(positions);
-    payload.overrideUrl = positions.map((pos) => override.get(pos));
+    payload.overrideUrl = positions.map(pos => override.get(pos));
 
     const months = new Map();
     for (let i = 0; i < times.length; i++) {
@@ -1434,10 +1637,10 @@ const plutoIngest = (hyparquet) => {
     return next;
   };
 
-  const transferables = (payload) =>
+  const transferables = payload =>
     Object.values(payload)
-      .filter((value) => ArrayBuffer.isView(value))
-      .map((view) => view.buffer);
+      .filter(value => ArrayBuffer.isView(value))
+      .map(view => view.buffer);
 
   const ingest = async (request, emit) => {
     const send = (type, payload) =>
@@ -1451,7 +1654,7 @@ const plutoIngest = (hyparquet) => {
           await readLargeRun(request.file, { captures: [] }, emit)
         );
       const summary = await readColumns(request.file, COLUMNS.summary);
-      if (!summary.length || summary.data.current_state.every((v) => v == null))
+      if (!summary.length || summary.data.current_state.every(v => v == null))
         throw new Error(
           "This .parquet file doesn't look like a Pluto summary.parquet (expected columns like " +
             "url_id and current_state). For full per-archive detail, choose Pluto's whole " +
@@ -1462,7 +1665,7 @@ const plutoIngest = (hyparquet) => {
 
     const remote = request.kind === "remote";
     const entries = remote
-      ? request.paths.map((path) => ({ path, file: null }))
+      ? request.paths.map(path => ({ path, file: null }))
       : request.entries;
     const download = { total: 0, loaded: 0, sent: 0, sizes: new Map() };
     const report = () => {
@@ -1473,10 +1676,10 @@ const plutoIngest = (hyparquet) => {
       emit({
         type: "progress",
         label: "Loading",
-        progress: 0.9 * Math.min(1, download.loaded / download.total),
+        progress: .9 * Math.min(1, download.loaded / download.total),
       });
     };
-    const measure = async (list) => {
+    const measure = async list => {
       if (request.sizes) {
         for (const entry of list)
           download.sizes.set(entry.path, request.sizes[entry.path] || 0);
@@ -1487,17 +1690,17 @@ const plutoIngest = (hyparquet) => {
         return;
       }
       const sizes = await Promise.all(
-        list.map((entry) =>
+        list.map(entry =>
           fetch(request.base + entry.path, { method: "HEAD" })
-            .then((res) => Number(res.headers.get("content-length")) || 0)
+            .then(res => Number(res.headers.get("content-length")) || 0)
             .catch(() => 0)
         )
       );
-      if (sizes.some((size) => !size)) return;
+      if (sizes.some(size => !size)) return;
       list.forEach((entry, i) => download.sizes.set(entry.path, sizes[i]));
       download.total = sizes.reduce((sum, size) => sum + size, 0);
     };
-    const load = async (entry) => {
+    const load = async entry => {
       if (entry.file) return entry.file;
       const res = await fetch(request.base + entry.path);
       if (!res.ok) throw new Error(`${entry.path} responded ${res.status}`);
@@ -1518,7 +1721,7 @@ const plutoIngest = (hyparquet) => {
       }
       return new Blob(parts);
     };
-    const rangedFile = (entry) => {
+    const rangedFile = entry => {
       const url = request.base + entry.path;
       let whole = null;
       const read = async (start, end) => {
@@ -1528,7 +1731,7 @@ const plutoIngest = (hyparquet) => {
         });
         if (!res.ok) throw new Error(`${entry.path} responded ${res.status}`);
         if (res.status === 206 && res.headers.get("content-encoding")) {
-          whole ||= fetch(url).then((full) => full.arrayBuffer());
+          whole ||= fetch(url).then(full => full.arrayBuffer());
           const all = await whole;
           download.loaded += all.byteLength;
           report();
@@ -1565,7 +1768,7 @@ const plutoIngest = (hyparquet) => {
         slice: (start, end) => ({ arrayBuffer: () => read(start, end) }),
       };
     };
-    const loadAll = (list) => {
+    const loadAll = list => {
       const files = Promise.all(list.map(load));
       files.catch(() => {});
       return files;
@@ -1645,10 +1848,10 @@ const plutoIngest = (hyparquet) => {
       urls: useSummary ? Promise.resolve([]) : loadAll(tables.urls),
       captures: startCaptures(),
     };
-    const captureTables = await pending.captures.then((files) =>
+    const captureTables = await pending.captures.then(files =>
       readAllColumns(files, COLUMNS.captures)
     );
-    emit({ type: "progress", label: "Loading", progress: 0.95 });
+    emit({ type: "progress", label: "Loading", progress: .95 });
     const urlTables = useSummary
       ? [
           {
@@ -1656,14 +1859,14 @@ const plutoIngest = (hyparquet) => {
             data: { ...summary.data, canonical_url: [] },
           },
         ]
-      : await pending.urls.then((files) => readAllColumns(files, COLUMNS.urls));
+      : await pending.urls.then(files => readAllColumns(files, COLUMNS.urls));
     let states = summary ? statesFromSummary(summary) : new Map();
     if (!states.size && tables.events.length)
       states = statesFromEvents(
         await readAllColumns(await loadAll(tables.events), COLUMNS.events)
       );
 
-    emit({ type: "progress", label: "Loading", progress: 0.97 });
+    emit({ type: "progress", label: "Loading", progress: .97 });
     const payload = capturesPayload(urlTables, captureTables, states);
     if (payload.rows) return send("full", withUncaptured(payload, summary));
     return send("full", summary ? summaryPayload(summary) : null);
@@ -1675,22 +1878,12 @@ const plutoIngest = (hyparquet) => {
 /* ------------------- Pluto ingest ------------------- */
 
 const Pluto = (() => {
-  const PLUTO_PATTERNS = [
-    /(^|\/)urls(\/[^/]+)?\.parquet$/i,
-    /(^|\/)captures(\/[^/]+)?\.parquet$/i,
-    /(^|\/)events(\/[^/]+)?\.parquet$/i,
-    /(^|\/)summary\.parquet$/i,
-  ];
   const REGISTRY_PATTERN = /(^|\/)registry\/([^/]+)\/web-archive\.txt$/i;
 
-  const bareId = (id) => (id || "").replace(/^archive:/i, "").toLowerCase();
-  const stripScheme = (url) => (url || "").replace(/^https?:\/\//i, "");
+  const bareId = id => (id || "").replace(/^archive:/i, "").toLowerCase();
+  const stripScheme = url => (url || "").replace(/^https?:\/\//i, "");
 
-  const isRegistryFile = (path) => REGISTRY_PATTERN.test(path);
-  const isPlutoFile = (path) =>
-    PLUTO_PATTERNS.some((pattern) => pattern.test(path)) || isRegistryFile(path);
-
-  const registryFiles = (entries) => {
+  const registryFiles = entries => {
     const registry = new Map();
     for (const { path, file } of entries) {
       const match = path.match(REGISTRY_PATTERN);
@@ -1701,26 +1894,26 @@ const Pluto = (() => {
 
   const archiveNames = async (ids, registry) => {
     await Promise.all(
-      [...new Set(ids)].filter(Boolean).map(async (id) => {
+      [...new Set(ids)].filter(Boolean).map(async id => {
         const key = bareId(id);
         const known = archiveTitles.get(key);
         if (known && known.label !== shortArchive(key)) return;
         const localFile = registry.get(key);
-        let descriptor = null;
+        let archive = null;
         if (localFile) {
           try {
-            descriptor = parseArchiveDescriptor(await localFile.text());
+            archive = readArchive(parseTOML(await localFile.text()));
           } catch {}
         }
-        if (!descriptor?.names.length) descriptor = await fetchDescriptor(key);
-        archiveTitles.set(key, titleArchive(key, descriptor));
+        if (!archive?.name) archive = await getArchive(key);
+        archiveTitles.set(key, titleArchive(key, archive));
       })
     );
   };
 
-  const knownNames = (ids) =>
+  const knownNames = ids =>
     new Map(
-      ids.map((id) => [
+      ids.map(id => [
         id,
         archiveTitles.get(bareId(id))?.name || shortArchive(bareId(id)),
       ])
@@ -1729,7 +1922,7 @@ const Pluto = (() => {
   const hostsFromPayload = (payload, names) => {
     const { rows, urls, urlIds, url, archive, first, last, captures, live } =
       payload;
-    const sources = payload.archives.map((raw) => {
+    const sources = payload.archives.map(raw => {
       const archiveId = bareId(raw);
       return {
         name:
@@ -1793,7 +1986,7 @@ self.onmessage = async (event) => {
 
   let inlineHandle = null;
 
-  const send = (request) => {
+  const send = request => {
     if (worker) return worker.postMessage(request);
     if (inline && inlineHandle) inline.query(request, inlineHandle);
   };
@@ -1803,7 +1996,7 @@ self.onmessage = async (event) => {
     worker = null;
     inlineHandle = null;
     return new Promise((resolve, reject) => {
-      const handle = (message) => {
+      const handle = message => {
         if (message.type === "error") return reject(new Error(message.message));
         onMessage(message);
         if (message.type === "full" || message.type === "none") resolve();
@@ -1823,7 +2016,7 @@ self.onmessage = async (event) => {
         return runInline();
       }
       worker = started;
-      started.onmessage = (event) => {
+      started.onmessage = event => {
         const { type } = event.data;
         const keep = type === "full" && event.data.payload?.large;
         if (!keep && (type === "full" || type === "none" || type === "error")) {
@@ -1832,7 +2025,7 @@ self.onmessage = async (event) => {
         }
         handle(event.data);
       };
-      started.onerror = (event) => {
+      started.onerror = event => {
         event.preventDefault();
         started.terminate();
         if (worker === started) worker = null;
@@ -1847,8 +2040,6 @@ self.onmessage = async (event) => {
       worker?.terminate();
       worker = null;
     },
-    isPlutoFile,
-    isRegistryFile,
     registryFiles,
     archiveNames,
     knownNames,
@@ -1859,54 +2050,6 @@ self.onmessage = async (event) => {
 })();
 
 /* ------------------- Data loading ------------------- */
-
-const listFromServer = async (dirURL, visited = new Set()) => {
-  if (visited.has(dirURL) || visited.size > 50) return [];
-  visited.add(dirURL);
-  const res = await fetch(dirURL);
-  if (!res.ok || !res.headers.get("content-type")?.includes("text/html"))
-    return [];
-
-  const doc = new DOMParser().parseFromString(await res.text(), "text/html");
-  const children = new Set();
-  for (const link of doc.querySelectorAll("a[href]")) {
-    const url = new URL(link.getAttribute("href"), dirURL);
-    url.search = url.hash = "";
-    if (url.href.startsWith(dirURL) && url.href !== dirURL)
-      children.add(url.href);
-  }
-
-  const nested = await Promise.all(
-    [...children].map((href) =>
-      /\.(parquet|txt)$/i.test(href)
-        ? [href]
-        : listFromServer(href.endsWith("/") ? href : `${href}/`, visited)
-    )
-  );
-  return nested.flat();
-};
-
-const listFromGitHub = async (dir) => {
-  const res = await fetch(DEMO_TREE_API);
-  if (!res.ok) throw new Error(`GitHub tree listing responded ${res.status}`);
-  const { tree } = await res.json();
-  return tree
-    .filter((item) => item.type === "blob" && item.path.startsWith(dir))
-    .map((item) => item.path.slice(dir.length));
-};
-
-const listDataFiles = async (dir) => {
-  const base = new URL(dir, location.href).href;
-  const fromServer = (await listFromServer(base).catch(() => []))
-    .map((href) => decodeURIComponent(href.slice(base.length)))
-    .filter(Pluto.isPlutoFile);
-  if (fromServer.length) return fromServer;
-
-  const fromGitHub = (await listFromGitHub(dir).catch(() => [])).filter(
-    Pluto.isPlutoFile
-  );
-  return fromGitHub.length ? fromGitHub : ["summary.parquet"];
-};
 
 let ingestId = 0;
 let pendingData = null;
@@ -1921,7 +2064,7 @@ let loadingText = "Loading…";
 let loadingPct = -1;
 let loadingHook = null;
 
-const fmtDur = (s) => s < 60 ? Math.max(1, Math.round(s)) + "s" : Math.floor(s / 60) + "m " + Math.round(s % 60) + "s";
+const fmtDur = s => s < 60 ? Math.max(1, Math.round(s)) + "s" : Math.floor(s / 60) + "m " + Math.round(s % 60) + "s";
 
 let loadingStart = 0;
 
@@ -1945,7 +2088,7 @@ const setProgress = (label, progress) => {
   } else {
     const f = loadingPct / 100;
     const el = (performance.now() - loadingStart) / 1000;
-    const eta = f > 0.03 && el > 2 ? ` · Estimated time ${fmtDur(el / f - el)}` : "";
+    const eta = f > .03 && el > 2 ? ` · Estimated time ${fmtDur(el / f - el)}` : "";
     loadingMsg.textContent = `Loading ${loadingPct}%${eta}`;
     loadingBar.classList.remove("indet");
     loadingBar.firstElementChild.style.width = `${loadingPct}%`;
@@ -1964,7 +2107,7 @@ $("cancel-loading-button").addEventListener("click", () => {
   updateSearchPlaceholder();
 });
 
-const requestName = (request) =>
+const requestName = request =>
   request.kind === "file"
     ? request.file.name
     : request.kind === "folder"
@@ -1976,7 +2119,7 @@ const LOCKED_CONTROLS = ".app-header .picker__button, #url-search";
 for (const type of ["mousedown", "click", "keydown"])
   document.addEventListener(
     type,
-    (e) => {
+    e => {
       if (!loadingText || !e.target.closest?.(LOCKED_CONTROLS)) return;
       e.preventDefault();
       e.stopPropagation();
@@ -2031,7 +2174,7 @@ const ingest = async (
   let recognised = false;
   let chain = Promise.resolve();
 
-  const receive = async (message) => {
+  const receive = async message => {
     if (id !== ingestId) return;
     if (message.type === "progress")
       return setProgress(message.label, message.progress);
@@ -2103,7 +2246,7 @@ const ingest = async (
       );
   };
 
-  await Pluto.run(request, (message) => {
+  await Pluto.run(request, message => {
     chain = chain.then(() => receive(message));
   });
   await chain;
@@ -2117,13 +2260,12 @@ const ingest = async (
   else if (upload && !shown) alert("No usable rows found in that folder.");
 };
 
-const probeDataFiles = async (base) => {
-  const names = ["summary.parquet", "captures.parquet"];
+const probeDataFiles = async base => {
   let ranges = false;
   const sizes = await Promise.all(
-    names.map((name) =>
+    DEMO_FILES.map(name =>
       fetch(base + name, { method: "HEAD" })
-        .then((res) => {
+        .then(res => {
           if (!res.ok) return -1;
           const encoded = Boolean(res.headers.get("content-encoding"));
           if (res.headers.get("accept-ranges") === "bytes" && !encoded)
@@ -2135,11 +2277,11 @@ const probeDataFiles = async (base) => {
     )
   );
   if (sizes[0] < 0) return null;
-  const found = names.filter((_, i) => sizes[i] >= 0);
+  const found = DEMO_FILES.filter((_, i) => sizes[i] >= 0);
   return {
     paths: found,
-    sizes: sizes.every((size) => size > 0)
-      ? Object.fromEntries(names.map((name, i) => [name, sizes[i]]))
+    sizes: sizes.every(size => size > 0)
+      ? Object.fromEntries(DEMO_FILES.map((name, i) => [name, sizes[i]]))
       : null,
     ranges,
   };
@@ -2149,30 +2291,12 @@ const loadDefaultData = async () => {
   try {
     const base = new URL(DEFAULT_DATA_DIR, location.href).href;
     const probed = await probeDataFiles(base);
-    if (probed)
-      return await ingest({
-        kind: "remote",
-        base,
-        paths: probed.paths,
-        sizes: probed.sizes,
-        ranges: probed.ranges,
-      });
-    const paths = await listDataFiles(DEFAULT_DATA_DIR);
-    const registry = await Promise.all(
-      paths.filter(Pluto.isRegistryFile).map(async (path) => {
-        const res = await fetch(base + path);
-        if (!res.ok) throw new Error(`${path} responded ${res.status}`);
-        return { path, file: new File([await res.blob()], "web-archive.txt") };
-      })
-    );
-    await ingest(
-      {
-        kind: "remote",
-        base,
-        paths: paths.filter((path) => !Pluto.isRegistryFile(path)),
-      },
-      { registry }
-    );
+    await ingest({
+      kind: "remote",
+      base,
+      ...(probed ?? { paths: DEMO_FILES }),
+    });
+    openLink();
   } catch (err) {
     console.error("Could not load the default Pluto data:", err);
     setProgress(null);
@@ -2207,7 +2331,7 @@ const setData = ({ list, store, histogram, collectedMs: collected }) => {
   updateSearchPlaceholder();
 };
 
-const applyData = (data) => {
+const applyData = data => {
   pendingData = null;
   setData(data);
   fitInitialScale();
@@ -2215,7 +2339,7 @@ const applyData = (data) => {
   playIntro();
 };
 
-const replaceData = (data) => {
+const replaceData = data => {
   if (playingIntro && pendingIntro) return applyData(data);
   if (playingIntro) {
     pendingData = data;
@@ -2238,7 +2362,7 @@ const replaceData = (data) => {
   setData(data);
   selectScopes(before.scopes);
   if (before.archives)
-    selectArchives(before.archives.filter((name) => allArchives.includes(name)));
+    selectArchives(before.archives.filter(name => allArchives.includes(name)));
   computeVisible();
   updateSearchPlaceholder();
   pxPerYear = before.px;
@@ -2250,7 +2374,7 @@ const replaceData = (data) => {
 
 const mementoCache = [];
 
-const mementosOf = (host) => {
+const mementosOf = host => {
   if (host.mementos) return host.mementos;
   let list;
   if (host.parts && host.parts.length > 1) {
@@ -2276,7 +2400,7 @@ const mementosOf = (host) => {
       });
     }
   } else {
-    list = [host.firstMs, host.lastMs].map((ms) => ({
+    list = [host.firstMs, host.lastMs].map(ms => ({
       ms,
       url: host.url,
       archive: host.archive,
@@ -2289,7 +2413,7 @@ const mementosOf = (host) => {
   return list;
 };
 
-const mergeByHost = (rows) => {
+const mergeByHost = rows => {
   const byHost = new Map();
   for (const row of rows) {
     const group = byHost.get(row.host);
@@ -2354,21 +2478,21 @@ const buildOverviewData = () => {
 const computeLabelReserve = () => {
   plotCtx.font = FONT_SM;
   const longest = maxOf(
-    hosts.map((h) => h.host.length),
+    hosts.map(h => h.host.length),
     0
   );
   const candidates = new Set();
   for (const { host } of hosts) {
-    if (host.length >= longest * 0.8) candidates.add(host);
+    if (host.length >= longest * .8) candidates.add(host);
     if (candidates.size >= 200) break;
   }
   let widest = 0;
   for (const name of candidates)
-    widest = Math.max(widest, plotCtx.measureText(shownURL(name)).width);
+    widest = Math.max(widest, plotCtx.measureText(shownUrl(name)).width);
   labelReserve = widest + 35 + PLOT_EDGE_PAD;
 };
 
-const loadEntries = (entries) => {
+const loadEntries = entries => {
   if (!entries.length) return;
   const single = entries.length === 1 && !entries[0].path.includes("/");
   const request = single
@@ -2384,7 +2508,7 @@ const loadEntries = (entries) => {
   hideHover();
   document.body.classList.add("no-data");
   ingest(request, { upload: true })
-    .catch((err) => {
+    .catch(err => {
       console.error("Could not load upload:", err);
       setProgress(null);
       updateSearchPlaceholder();
@@ -2395,11 +2519,11 @@ const loadEntries = (entries) => {
     });
 };
 
-const entriesFromDrop = async (items) => {
+const entriesFromDrop = async items => {
   const entries = [];
-  const readEntries = (reader) =>
+  const readEntries = reader =>
     new Promise((resolve, reject) => reader.readEntries(resolve, reject));
-  const walk = async (entry) => {
+  const walk = async entry => {
     if (entry.isFile) {
       const file = await new Promise((resolve, reject) =>
         entry.file(resolve, reject)
@@ -2420,7 +2544,7 @@ const entriesFromDrop = async (items) => {
   return entries;
 };
 
-const isFileDrag = (e) => e.dataTransfer?.types.includes("Files");
+const isFileDrag = e => e.dataTransfer?.types.includes("Files");
 
 const filesInput = $("files-input");
 const importMenu = $("import-menu");
@@ -2440,7 +2564,7 @@ $("import-pluto-link").addEventListener("click", closeImportMenu);
 
 for (const input of [folderInput, filesInput]) {
   input.addEventListener("change", () => {
-    const entries = [...input.files].map((file) => ({
+    const entries = [...input.files].map(file => ({
       path: file.webkitRelativePath || file.name,
       file,
     }));
@@ -2449,33 +2573,33 @@ for (const input of [folderInput, filesInput]) {
   });
 }
 
-window.addEventListener("dragenter", (e) => {
+window.addEventListener("dragenter", e => {
   if (!isFileDrag(e)) return;
   e.preventDefault();
   dropDepth++;
   dropHint.hidden = false;
 });
 
-window.addEventListener("dragover", (e) => {
+window.addEventListener("dragover", e => {
   if (isFileDrag(e)) e.preventDefault();
 });
 
-window.addEventListener("dragleave", (e) => {
+window.addEventListener("dragleave", e => {
   if (isFileDrag(e) && --dropDepth <= 0) {
     dropDepth = 0;
     dropHint.hidden = true;
   }
 });
 
-window.addEventListener("drop", async (e) => {
+window.addEventListener("drop", async e => {
   if (!isFileDrag(e)) return;
   e.preventDefault();
   dropDepth = 0;
   dropHint.hidden = true;
   const items = [...e.dataTransfer.items]
-    .map((item) => item.webkitGetAsEntry?.())
+    .map(item => item.webkitGetAsEntry?.())
     .filter(Boolean);
-  const files = [...e.dataTransfer.files].map((file) => ({
+  const files = [...e.dataTransfer.files].map(file => ({
     path: file.name,
     file,
   }));
@@ -2492,12 +2616,12 @@ isolationNotice.id = "isolation-notice";
 isolationNotice.hidden = true;
 document.body.appendChild(isolationNotice);
 
-const shownURL = (address) =>
+const shownUrl = address =>
   String(address)
     .replace(/:(80|443)(?=[/?#]|$)/, "")
     .replace(/\/+$/, "");
 
-const hostnameOf = (host) =>
+const hostnameOf = host =>
   (host.url || host.host)
     .replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
     .split(/[/?#]/)[0]
@@ -2505,7 +2629,7 @@ const hostnameOf = (host) =>
     .replace(/:\d+$/, "")
     .toLowerCase();
 
-const expandCount = (host) =>
+const expandCount = host =>
   hostCounts && !isolatedHost && host.scope !== "deep"
     ? hostCounts.get(hostnameOf(host)) || 0
     : 0;
@@ -2516,7 +2640,7 @@ const updateIsolationNotice = () => {
   isolationNotice.innerHTML = `<span class="item-title">${esc(isolatedHost)} · ${hosts.length.toLocaleString()} URLs</span><button type="button" class="btn small"><span>All hosts</span>${icon("forward")}</button>`;
 };
 
-const showData = (data) => {
+const showData = data => {
   pendingData = null;
   searchInput.value = "";
   popover.style.display = "none";
@@ -2528,7 +2652,7 @@ const showData = (data) => {
   );
 };
 
-const isolateHost = (host) => {
+const isolateHost = host => {
   if (!largeBase) return;
   document.body.classList.add("waiting");
   Pluto.send({ op: "host", host });
@@ -2540,7 +2664,7 @@ const showIsolated = (host, data) => {
   updateIsolationNotice();
 };
 
-isolationNotice.addEventListener("click", (e) => {
+isolationNotice.addEventListener("click", e => {
   if (!e.target.closest("button") || !largeBase) return;
   isolatedHost = null;
   showData(largeBase);
@@ -2550,9 +2674,9 @@ isolationNotice.addEventListener("click", (e) => {
 /* ------------------- Filter and sort ------------------- */
 
 const SORT_KEYS = {
-  date: () => (h) => h.firstMs,
-  life: () => (h) => h.firstMs - h.lastMs,
-  captures: () => (h) => -h.captures,
+  date: () => h => h.firstMs,
+  life: () => h => h.firstMs - h.lastMs,
+  captures: () => h => -h.captures,
 };
 
 const sortByKey = (items, key) => {
@@ -2563,19 +2687,19 @@ const sortByKey = (items, key) => {
     order[i] = i;
   }
   order.sort((a, b) => keys[a] - keys[b] || a - b);
-  return Array.from(order, (i) => items[i]);
+  return Array.from(order, i => items[i]);
 };
 
-const inSelectedArchives = (host) => {
+const inSelectedArchives = host => {
   return host.archives
-    ? host.archives.some((a) => selectedArchives.has(a))
+    ? host.archives.some(a => selectedArchives.has(a))
     : selectedArchives.has(host.archive);
 };
 
 const sortedCache = new Map();
 
 const nestedOrder = (list, parents) => {
-  const byDate = sortByKey(list, (host) => host.firstMs);
+  const byDate = sortByKey(list, host => host.firstMs);
   const keys = new Map();
   const byKey = new Map();
   for (const host of byDate) {
@@ -2585,7 +2709,7 @@ const nestedOrder = (list, parents) => {
     if (!byKey.has(hostname + clean)) byKey.set(hostname + clean, host);
   }
 
-  const parentOf = (host) => {
+  const parentOf = host => {
     const { hostname, clean } = keys.get(host);
     const same = byKey.get(hostname + clean);
     if (same !== host) return same;
@@ -2642,9 +2766,9 @@ const sortedSource = () => {
     const parents = new Map();
     let order;
     if (separate) {
-      const groups = new Map(allArchives.map((name) => [name, []]));
+      const groups = new Map(allArchives.map(name => [name, []]));
       for (const host of hosts) groups.get(host.archive)?.push(host);
-      order = [...groups.values()].flatMap((group) =>
+      order = [...groups.values()].flatMap(group =>
         orderBy(mode, group, parents)
       );
     } else {
@@ -2659,11 +2783,11 @@ const sortedSource = () => {
 const computeVisible = () => {
   const query = searchInput.value.trim().toLowerCase();
   const allScopes = SCOPES.every(
-    (s) => selectedScopes.has(s.id) || !scopeCounts.get(s.id)
+    s => selectedScopes.has(s.id) || !scopeCounts.get(s.id)
   );
   const allArchivesOn = selectedArchives.size === allArchives.length;
   visible = sortedSource().filter(
-    (h) =>
+    h =>
       (allScopes || selectedScopes.has(h.scope)) &&
       (allArchivesOn || inSelectedArchives(h)) &&
       (!query || h.key.includes(query))
@@ -2714,7 +2838,7 @@ const renderActiveView = () => {
   (ALT_VIEWS[viewMode]?.render ?? layout)();
 };
 
-const setViewMode = (mode) => {
+const setViewMode = mode => {
   viewMode = mode;
   viewMenu.hidden = true;
   const isTimeline = mode.startsWith("timeline-");
@@ -2745,7 +2869,7 @@ const setViewMode = (mode) => {
   if (isTimeline) timeSlider.closest("label").dataset.tip = "Time scale · 0 to reset";
   if (zoomable) {
     chartZoom = 1;
-    chartCentre = 0.5;
+    chartCentre = .5;
     radialPan.x = radialPan.y = 0;
     syncChartSliders();
   }
@@ -2754,12 +2878,12 @@ const setViewMode = (mode) => {
   refresh();
 };
 
-viewMenu.addEventListener("change", (e) => {
+viewMenu.addEventListener("change", e => {
   if (!e.target.matches("input[type=radio]")) return;
   setViewMode(e.target.value.startsWith("timeline-") ? `timeline-${sortSelect.value}` : e.target.value);
 });
 
-sortMenu.addEventListener("change", (e) => {
+sortMenu.addEventListener("change", e => {
   if (e.target.matches("input[type=radio]")) setViewMode(`timeline-${e.target.value}`);
 });
 
@@ -2783,7 +2907,7 @@ const buildRowPlan = () => {
   return rows;
 };
 
-const rowsHeight = (rows) => {
+const rowsHeight = rows => {
   return rows.reduce((sum, row) => sum + row.h, 0);
 };
 
@@ -2809,7 +2933,7 @@ const firstRowIndexAtOrBelow = (rows, y) => {
   return lo;
 };
 
-const rowAt = (y) => {
+const rowAt = y => {
   const row = currentRows[firstRowIndexAtOrBelow(currentRows, y)];
   return row && y < row.bottom && row.type === "host" ? row : null;
 };
@@ -2827,7 +2951,7 @@ const captureBuf = {
 const pushCapture = (x, k, seg, change) => {
   let { n } = captureBuf;
   if (n === captureBuf.x.length) {
-    const grow = (Old) => {
+    const grow = Old => {
       const next = new Old.constructor(n * 2);
       next.set(Old);
       return next;
@@ -2852,10 +2976,10 @@ const lowerBoundIn = (arr, lo, hi, value) => {
   return lo;
 };
 
-const segmentsOf = (host) => {
+const segmentsOf = host => {
   if (host.segs) return host.segs;
   const list = [];
-  const walk = (h) => {
+  const walk = h => {
     if (h.parts) h.parts.forEach(walk);
     else list.push(h);
   };
@@ -2864,14 +2988,14 @@ const segmentsOf = (host) => {
   return list;
 };
 
-const chartSegments = (host) =>
+const chartSegments = host =>
   selectedArchives.size === allArchives.length
     ? segmentsOf(host)
-    : segmentsOf(host).filter((seg) => selectedArchives.has(seg.archive));
+    : segmentsOf(host).filter(seg => selectedArchives.has(seg.archive));
 
 let selectionVersion = 0;
 
-const selectedSpan = (host) => {
+const selectedSpan = host => {
   if (selectedArchives.size === allArchives.length) return host;
   if (host.spanVersion !== selectionVersion) {
     let first = Infinity;
@@ -2924,8 +3048,8 @@ const LIVE_SEG = { live: true };
 
 /* ------------------- Scale ------------------- */
 
-const dateToX = (ms) => PLOT_EDGE_PAD + ((ms - fullStart) / YEAR_MS) * pxPerYear;
-const xToDate = (x) => fullStart + ((x - PLOT_EDGE_PAD) / pxPerYear) * YEAR_MS;
+const dateToX = ms => PLOT_EDGE_PAD + ((ms - fullStart) / YEAR_MS) * pxPerYear;
+const xToDate = x => fullStart + ((x - PLOT_EDGE_PAD) / pxPerYear) * YEAR_MS;
 const reserveWidth = () => (rowHeight >= LABEL_MIN_ROW_H ? labelReserve : 0);
 const surfaceWidth = () =>
   Math.max(viewport.clientWidth, dateToX(fullEnd) + reserveWidth());
@@ -2934,10 +3058,10 @@ const viewSize = () => [
   Math.max(1, viewport.clientHeight - CHROME_H),
 ];
 
-const maxRowHeight = (count) =>
+const maxRowHeight = count =>
   Math.max(ROW_MIN_H, Math.min(ROW_MAX_H, PLOT_MAX_H / Math.max(1, count)));
 
-const fitRowHeight = (count) => {
+const fitRowHeight = count => {
   const available = Math.max(
     0,
     viewport.clientHeight - CHROME_H
@@ -2978,7 +3102,7 @@ const computeTicks = (rangeStart, rangeEnd) => {
 
   if (pxPerDay >= TICK_SPACING_PX) {
     const step =
-      [1, 2, 5, 10, 15].find((s) => s * pxPerDay >= TICK_SPACING_PX) || 15;
+      [1, 2, 5, 10, 15].find(s => s * pxPerDay >= TICK_SPACING_PX) || 15;
     const stepMs = step * DAY_MS;
     const anchor = new Date(fullStart).setHours(0, 0, 0, 0);
     const skip = Math.max(0, Math.floor((viewStart - anchor) / stepMs) - 1);
@@ -2993,7 +3117,7 @@ const computeTicks = (rangeStart, rangeEnd) => {
   }
 
   if (pxPerMonth >= TICK_SPACING_PX) {
-    const step = [1, 2, 3, 6].find((s) => s * pxPerMonth >= TICK_SPACING_PX) || 6;
+    const step = [1, 2, 3, 6].find(s => s * pxPerMonth >= TICK_SPACING_PX) || 6;
     const start = new Date(fullStart);
     const view = new Date(viewStart);
     const monthsIn =
@@ -3014,7 +3138,7 @@ const computeTicks = (rangeStart, rangeEnd) => {
   }
 
   const step =
-    [1, 2, 5, 10, 25, 50, 100].find((s) => s * pxPerYear >= TICK_SPACING_PX) ||
+    [1, 2, 5, 10, 25, 50, 100].find(s => s * pxPerYear >= TICK_SPACING_PX) ||
     100;
   const lastYear = new Date(fullEnd).getFullYear();
   for (
@@ -3094,8 +3218,8 @@ const drawAxis = (ticks, viewW, scrollLeft, width) => {
   axisCtx.strokeStyle = ink(INK_LINE);
   axisCtx.beginPath();
   for (const { x } of ticks) {
-    axisCtx.moveTo(x + 0.5, SPACE[3]);
-    axisCtx.lineTo(x + 0.5, 1);
+    axisCtx.moveTo(x + .5, SPACE[3]);
+    axisCtx.lineTo(x + .5, 1);
   }
   axisCtx.stroke();
   const reading = axisMs === null ? null : chipLabel(axisMs);
@@ -3118,7 +3242,7 @@ const drawAxis = (ticks, viewW, scrollLeft, width) => {
 };
 
 let axisMs = null;
-const setAxisCursor = (ms) => {
+const setAxisCursor = ms => {
   if (ms === axisMs) return;
   axisMs = ms;
   const [viewW] = viewSize();
@@ -3129,18 +3253,18 @@ const overviewX = (ms, viewW) =>
   ((ms - fullStart) / Math.max(1, fullEnd - fullStart)) * viewW;
 const overviewMs = (x, viewW) => fullStart + (x / viewW) * (fullEnd - fullStart);
 
-const visibleRange = (viewW) => [
+const visibleRange = viewW => [
   clamp(xToDate(viewport.scrollLeft), fullStart, fullEnd),
   clamp(xToDate(viewport.scrollLeft + viewW), fullStart, fullEnd),
 ];
 
-const eraAt = (ms) => TOP_ERAS.find((era) => ms >= era.startMs && ms < era.endMs) ?? null;
+const eraAt = ms => TOP_ERAS.find(era => ms >= era.startMs && ms < era.endMs) ?? null;
 let hoverEra = null;
 let hoverSub = null;
 
-const eraSpan = (era) => [Math.max(era.startMs, fullStart), Math.min(era.endMs, fullEnd)];
+const eraSpan = era => [Math.max(era.startMs, fullStart), Math.min(era.endMs, fullEnd)];
 
-const countAt = (ms) => {
+const countAt = ms => {
   let lo = 0;
   let hi = populationCurve.length - 1;
   if (hi < 0 || ms < populationCurve[0].t) return 0;
@@ -3152,21 +3276,21 @@ const countAt = (ms) => {
   return populationCurve[lo].count;
 };
 
-const yearsOf = (era) => {
+const yearsOf = era => {
   const [start, end] = eraSpan(era);
   const a = new Date(start).getFullYear();
   const b = new Date(end).getFullYear();
   return a === b ? `${a}` : `${a}–${String(b).slice(2)}`;
 };
 
-const drawOverview = (viewW) => {
+const drawOverview = viewW => {
   overviewCtx.clearRect(0, 0, viewW, OVERVIEW_H);
   if (!populationCurve.length) return;
 
   const baselineY = MINI_BOTTOM;
   const curveH = MINI_HEIGHT;
-  const countToY = (count) => baselineY - (count / maxPopulation) * curveH;
-  const fx = (ms) => overviewX(ms, viewW);
+  const countToY = count => baselineY - (count / maxPopulation) * curveH;
+  const fx = ms => overviewX(ms, viewW);
 
   const tracePath = () => {
     let y = countToY(0);
@@ -3188,7 +3312,7 @@ const drawOverview = (viewW) => {
   overviewCtx.fillStyle = ink(INK_RAISED);
   overviewCtx.fill();
   tracePath();
-  overviewCtx.strokeStyle = ink(0.3);
+  overviewCtx.strokeStyle = ink(.3);
   overviewCtx.lineWidth = 1;
   overviewCtx.stroke();
 
@@ -3241,15 +3365,15 @@ const drawChapters = (viewW, zoomed) => {
     ctx.fillText(text, x, LABEL_Y);
     labelBoxes.push([x - 3, x + ctx.measureText(text).width + 3]);
   };
-  const spans = TOP_ERAS.map((era) => {
+  const spans = TOP_ERAS.map(era => {
     const [s0, s1] = eraSpan(era);
     return { era, sx: overviewX(s0, viewW), ex: overviewX(s1, viewW) };
   }).filter(({ sx, ex }) => ex > sx);
 
-  const focusSubs = focus ? subErasOf(focus).filter((sub) => sub.startMs < eraSpan(focus)[1]) : [];
+  const focusSubs = focus ? subErasOf(focus).filter(sub => sub.startMs < eraSpan(focus)[1]) : [];
   let cur = null;
   if (focusSubs.length)
-    cur = hoverEra === focus ? hoverSub : focusSubs.find((sub) => centre >= sub.startMs && centre < sub.endMs) ?? null;
+    cur = hoverEra === focus ? hoverSub : focusSubs.find(sub => centre >= sub.startMs && centre < sub.endMs) ?? null;
 
   for (const { era, sx, ex } of spans) {
     const lit = era === focus;
@@ -3293,8 +3417,8 @@ const drawChapters = (viewW, zoomed) => {
   });
 };
 
-const subErasOf = (era) => {
-  const subs = ERAS.filter((e) => e.zoom > 0 && e.startMs >= era.startMs && e.startMs < era.endMs).sort((a, b) => a.startMs - b.startMs);
+const subErasOf = era => {
+  const subs = ERAS.filter(e => e.zoom > 0 && e.startMs >= era.startMs && e.startMs < era.endMs).sort((a, b) => a.startMs - b.startMs);
   return subs.map((sub, i) => ({ ...sub, endMs: i + 1 < subs.length ? subs[i + 1].startMs : Math.min(era.endMs, fullEnd) }));
 };
 
@@ -3303,12 +3427,12 @@ const drawPlot = (ticks, viewW, viewH, scrollLeft, scrollTop) => {
   plotCtx.save();
   plotCtx.translate(-scrollLeft, -scrollTop);
 
-  plotCtx.strokeStyle = ink(0.06);
+  plotCtx.strokeStyle = ink(.06);
   plotCtx.lineWidth = 1;
   plotCtx.beginPath();
   for (const { x } of ticks) {
-    plotCtx.moveTo(x + 0.5, 0);
-    plotCtx.lineTo(x + 0.5, plotFullHeight);
+    plotCtx.moveTo(x + .5, 0);
+    plotCtx.lineTo(x + .5, plotFullHeight);
   }
   plotCtx.stroke();
 
@@ -3337,7 +3461,7 @@ const drawPlot = (ticks, viewW, viewH, scrollLeft, scrollTop) => {
 
 let denseView = null;
 
-const packRows = (rows) => {
+const packRows = rows => {
   const n = rows.length;
   const packed = {
     rows,
@@ -3363,8 +3487,8 @@ const packRows = (rows) => {
   return packed;
 };
 
-const rowsAreDense = (rows) => {
-  const row = rows.find((r) => r.type === "host");
+const rowsAreDense = rows => {
+  const row = rows.find(r => r.type === "host");
   return !!row && row.h < DENSE_ROW_H;
 };
 
@@ -3377,14 +3501,14 @@ const dense = {
   pixels: null,
 };
 
-const inkWeightFor = (captures) => {
-  const density = Math.min(1, 0.25 + Math.log10(captures + 1) / 2);
-  return -Math.log(1 - density * 0.45);
+const inkWeightFor = captures => {
+  const density = Math.min(1, .25 + Math.log10(captures + 1) / 2);
+  return -Math.log(1 - density * .45);
 };
 
 const denseColour = (inkSum, liveSum) => {
-  const ia = inkSum > 1e-6 ? 0.8 * (1 - Math.exp(-inkSum)) : 0;
-  const la = liveSum > 1e-6 ? 0.55 * (1 - Math.exp(-liveSum)) : 0;
+  const ia = inkSum > 1e-6 ? .8 * (1 - Math.exp(-inkSum)) : 0;
+  const la = liveSum > 1e-6 ? .55 * (1 - Math.exp(-liveSum)) : 0;
   const under = ia * (1 - la);
   const alpha = la + under;
   if (alpha <= 0) return 0;
@@ -3424,7 +3548,7 @@ const drawDenseRows = (view, scrollLeft, scrollTop, viewW, viewH, width) => {
   const { ink: inkAcc, live: liveAcc, stack } = dense;
   const clipX = playingIntro && introClipX !== null ? introClipX : Infinity;
   const tailEndX = Math.min(dateToX(collectedMs), clipX) - scrollLeft;
-  const liveWeight = -Math.log(1 - 0.4);
+  const liveWeight = -Math.log(1 - .4);
   const bandRows = [];
 
   const span = (acc, index, x0, x1, weight) => {
@@ -3437,13 +3561,13 @@ const drawDenseRows = (view, scrollLeft, scrollTop, viewW, viewH, width) => {
 
   const { packed, count } = view;
   const { first: firsts, last: lasts, y: ys, weight, flags } = packed;
-  const toX = (ms) => PLOT_EDGE_PAD + ((ms - fullStart) / YEAR_MS) * pxPerYear;
+  const toX = ms => PLOT_EDGE_PAD + ((ms - fullStart) / YEAR_MS) * pxPerYear;
   const firstIndex = view.uniform
     ? Math.max(0, Math.floor((view.bottom - scrollTop - h) / view.rowH) - 1)
     : firstBelow(ys, count, scrollTop + h);
 
   for (let i = firstIndex; i < count; i++) {
-    const y = view.uniform ? view.bottom - (i + 0.5) * view.rowH : ys[i];
+    const y = view.uniform ? view.bottom - (i + .5) * view.rowH : ys[i];
     if (y < scrollTop - 1) break;
     if (flags[i] === 2) {
       bandRows.push(packed.rows[i]);
@@ -3496,19 +3620,19 @@ const drawDenseRows = (view, scrollLeft, scrollTop, viewW, viewH, width) => {
 };
 
 const drawBandRow = (row, width) => {
-  plotCtx.strokeStyle = ink(0.12);
+  plotCtx.strokeStyle = ink(.12);
   plotCtx.lineWidth = 1;
   plotCtx.beginPath();
-  plotCtx.moveTo(0, Math.round(row.top) + 0.5);
-  plotCtx.lineTo(width, Math.round(row.top) + 0.5);
+  plotCtx.moveTo(0, Math.round(row.top) + .5);
+  plotCtx.lineTo(width, Math.round(row.top) + .5);
   plotCtx.stroke();
 };
 
 const renderBandLabels = () => {
   bands.innerHTML = currentRows
-    .filter((row) => row.type === "band")
+    .filter(row => row.type === "band")
     .map(
-      (row) => `<div class="timeline__band" style="top:${row.top}px;height:${row.h}px">
+      row => `<div class="timeline__band" style="top:${row.top}px;height:${row.h}px">
         <span>${esc(row.label)}</span>
       </div>`
     )
@@ -3517,7 +3641,7 @@ const renderBandLabels = () => {
 
 const CHEV_PATH = new Path2D("M12.5 5.75 8 10.25l-4.5-4.5");
 
-const drawHostRow = (row) => {
+const drawHostRow = row => {
   const { host, y, h: rowH } = row;
   const span = selectedSpan(host);
   const startX = dateToX(span.firstMs);
@@ -3618,7 +3742,7 @@ const drawHostRow = (row) => {
     }
     if (hasTail) pushCapture(tailX, 0, LIVE_SEG, true);
     row.d1 = captureBuf.n;
-    const captureSize = clamp(rowH * 0.3, 1.5, CAPTURE_SIZE);
+    const captureSize = clamp(rowH * .3, 1.5, CAPTURE_SIZE);
     const fillSquares = (changed, kind) => {
       for (const swept of sweeping ? [false, true] : [false]) {
         plotCtx.beginPath();
@@ -3639,12 +3763,12 @@ const drawHostRow = (row) => {
   const labelX = tailX + 15;
   if (host.live) {
     plotCtx.beginPath();
-    squarePath(plotCtx, hasTail ? tailX : endX, y, clamp(rowH * 0.3, 1.5, CAPTURE_SIZE));
+    squarePath(plotCtx, hasTail ? tailX : endX, y, clamp(rowH * .3, 1.5, CAPTURE_SIZE));
     plotCtx.fillStyle = `rgb(${GREEN})`;
     plotCtx.fill();
   }
   plotCtx.fillStyle = tone([3, 4], focus, undefined, SHADE_RGB[3], focus === 2 && hoverStopNext < Infinity ? 0 : undefined);
-  const shown = shownURL(host.host);
+  const shown = shownUrl(host.host);
   plotCtx.fillText(shown, labelX, y + 4);
   const afterX = labelX + plotCtx.measureText(shown).width + 10;
 
@@ -3657,18 +3781,18 @@ const drawHostRow = (row) => {
       Math.min(afterX - 2, viewport.scrollLeft + viewport.clientWidth - w - 8)
     );
     plotCtx.fillStyle = `rgb(${BG})`;
-    plotCtx.strokeStyle = ink(0.6);
+    plotCtx.strokeStyle = ink(.6);
     plotCtx.lineWidth = 1;
     plotCtx.beginPath();
     plotCtx.roundRect(x, y - 8, w, 16, 3);
     plotCtx.fill();
     plotCtx.stroke();
-    plotCtx.fillStyle = ink(0.95);
+    plotCtx.fillStyle = ink(.95);
     plotCtx.fillText(text, x + 7, y + 4);
     plotCtx.save();
     plotCtx.translate(x + w - 7 - 14, y - 7);
     plotCtx.scale(14 / 16, 14 / 16);
-    plotCtx.strokeStyle = ink(0.95);
+    plotCtx.strokeStyle = ink(.95);
     plotCtx.lineWidth = 1.25;
     plotCtx.lineCap = "round";
     plotCtx.lineJoin = "round";
@@ -3690,7 +3814,7 @@ const stopIntro = () => {
 
 const playIntro = () => {
   const id = ++introId;
-  const sweep = sortByKey(mergedHosts, (host) => host.firstMs).map((host) => ({
+  const sweep = sortByKey(mergedHosts, host => host.firstMs).map(host => ({
     type: "host",
     host,
     h: 0,
@@ -3698,7 +3822,7 @@ const playIntro = () => {
   let progress = 0;
   let start = 0;
 
-  const revealedCount = (ms) => {
+  const revealedCount = ms => {
     let lo = 0;
     let hi = sweep.length;
     while (lo < hi) {
@@ -3739,7 +3863,7 @@ const playIntro = () => {
     denseView = null;
   };
 
-  const frame = (now) => {
+  const frame = now => {
     if (id !== introId) return;
     progress = Math.min(1, (now - start) / INTRO_DURATION_MS);
     placeRows();
@@ -3819,7 +3943,7 @@ const followRows = () => {
   const target = frameTarget();
   if (target !== null) {
     const diff = target - viewport.scrollTop;
-    viewport.scrollTop += Math.abs(diff) < 1 ? diff : diff * 0.16;
+    viewport.scrollTop += Math.abs(diff) < 1 ? diff : diff * .16;
   }
   followRaf = requestAnimationFrame(followRows);
 };
@@ -3834,9 +3958,9 @@ const bumpMotion = () => {
   settleTimer = setTimeout(settle, 130);
 };
 
-const stackFrac = (y) => (plotFullHeight - y) / Math.max(1, rowsTotal);
+const stackFrac = y => (plotFullHeight - y) / Math.max(1, rowsTotal);
 
-const view = { raf: 0, target: 0, tau: 110, ease: 0.2, anchorMs: 0, offsetX: 0, fracY: 0, offsetY: 0, rowFloor: 0, rowFixed: null };
+const view = { raf: 0, target: 0, tau: 110, ease: .2, anchorMs: 0, offsetX: 0, fracY: 0, offsetY: 0, rowFloor: 0, rowFixed: null };
 
 const applyView = () => {
   const ratio = pxPerYear / fitPx;
@@ -3848,7 +3972,7 @@ const applyView = () => {
   const rowTarget = view.rowFixed ?? clamp(natural * rowBias, ROW_MIN_H, Math.max(cap, ROW_CEIL));
   if (!Number.isFinite(rowHeight)) rowHeight = fitRow;
   rowHeight += (rowTarget - rowHeight) * Math.min(1, view.ease * 1.4);
-  if (Math.abs(rowTarget - rowHeight) < 0.01) rowHeight = rowTarget;
+  if (Math.abs(rowTarget - rowHeight) < .01) rowHeight = rowTarget;
   if (playingIntro) return layout();
   bumpMotion();
   layout(false);
@@ -3866,7 +3990,7 @@ const stepView = (now = performance.now()) => {
   const ease = 1 - Math.exp(-dt / view.tau);
   const diff = view.target - pxPerYear;
   pxPerYear =
-    Math.abs(diff) < view.target * 0.001 ? view.target : pxPerYear + diff * ease;
+    Math.abs(diff) < view.target * .001 ? view.target : pxPerYear + diff * ease;
   view.ease = ease;
   applyView();
   view.raf =
@@ -3908,11 +4032,11 @@ const zoomTime = (factor, clientX, clientY) => {
 const ZOOMED_OUT = 1.5;
 const CLICK_ZOOM = 3.2;
 
-const zoomToHost = (row) => {
+const zoomToHost = row => {
   const { host } = row;
   const tail = liveExtended && host.live ? collectedMs : host.lastMs;
   const years = Math.max(tail - host.firstMs, 30 * DAY_MS) / YEAR_MS;
-  view.target = clamp((viewport.clientWidth * 0.7) / years, fitPx, ZOOM_MAX_PX_YEAR);
+  view.target = clamp((viewport.clientWidth * .7) / years, fitPx, ZOOM_MAX_PX_YEAR);
   view.tau = 190;
   view.rowFloor = 28;
   view.rowFixed = null;
@@ -3969,7 +4093,7 @@ const rangeTo = (a, b) => {
   applyView();
 };
 
-const overviewHit = (e) => {
+const overviewHit = e => {
   const rect = overviewCanvas.getBoundingClientRect();
   const x = e.clientX - rect.left;
   const viewW = viewport.clientWidth;
@@ -3984,10 +4108,10 @@ const overviewHit = (e) => {
   return { x, viewW, a, b, mode };
 };
 
-overviewEl.addEventListener("click", (e) => e.stopPropagation());
+overviewEl.addEventListener("click", e => e.stopPropagation());
 
-const inCurve = (e) => e.clientY - overviewCanvas.getBoundingClientRect().top >= CHAPTER_H;
-const chapterAt = (e) => {
+const inCurve = e => e.clientY - overviewCanvas.getBoundingClientRect().top >= CHAPTER_H;
+const chapterAt = e => {
   const rect = overviewCanvas.getBoundingClientRect();
   if (e.clientY - rect.top >= CHAPTER_H) return null;
   return eraAt(overviewMs(clamp(e.clientX - rect.left, 0, rect.width), rect.width));
@@ -3996,7 +4120,7 @@ const subAt = (e, era) => {
   const rect = overviewCanvas.getBoundingClientRect();
   if (!era || e.clientY - rect.top >= CHAPTER_H) return null;
   const ms = overviewMs(clamp(e.clientX - rect.left, 0, rect.width), rect.width);
-  return subErasOf(era).find((sub) => ms >= sub.startMs && ms < sub.endMs) ?? null;
+  return subErasOf(era).find(sub => ms >= sub.startMs && ms < sub.endMs) ?? null;
 };
 const setHoverEra = (era, sub = null) => {
   if (era === hoverEra && sub === hoverSub) return;
@@ -4010,7 +4134,7 @@ overviewEl.addEventListener("mouseleave", () => {
   if (!overviewDrag) hideHover();
 });
 
-overviewEl.addEventListener("mousemove", (e) => {
+overviewEl.addEventListener("mousemove", e => {
   if (overviewDrag) return;
   if (!inCurve(e)) {
     const { mode } = overviewHit(e);
@@ -4036,7 +4160,7 @@ overviewEl.addEventListener("mousemove", (e) => {
     mode === "left" || mode === "right" ? "ew-resize" : mode === "move" ? "grab" : "pointer";
 });
 
-overviewEl.addEventListener("mousedown", (e) => {
+overviewEl.addEventListener("mousedown", e => {
   e.stopPropagation();
   e.preventDefault();
   const edgeHit = overviewHit(e).mode;
@@ -4066,7 +4190,7 @@ overviewEl.addEventListener("mousedown", (e) => {
   if (!followRaf) followRaf = requestAnimationFrame(followRows);
 });
 
-window.addEventListener("mousemove", (e) => {
+window.addEventListener("mousemove", e => {
   if (!overviewDrag) return;
   const rect = overviewCanvas.getBoundingClientRect();
   const ms = overviewMs(clamp(e.clientX - rect.left, 0, overviewDrag.viewW), overviewDrag.viewW);
@@ -4092,7 +4216,7 @@ let sliding = false;
 const ROW_BIAS_MAX = 8;
 const ROW_CEIL = 96;
 
-const fmtSpan = (years) => {
+const fmtSpan = years => {
   if (years >= 10) return `${Math.round(years)} yr`;
   if (years >= 1) return `${years.toFixed(1)} yr`;
   const days = years * 365.25;
@@ -4121,7 +4245,7 @@ const drawRuler = (slider, frac) => {
     const major = i % 5 === 0;
     const swell = idle ? 0 : Math.exp(-(((x - hx) / 26) ** 2));
     const len = (major ? 9 : 5) + swell * (major ? 9 : 11);
-    ctx.fillStyle = !idle && x <= hx ? ink(0.85) : ink(major ? 0.3 : 0.18);
+    ctx.fillStyle = !idle && x <= hx ? ink(.85) : ink(major ? .3 : .18);
     ctx.fillRect(Math.round(x), (h - len) / 2, 1, len);
   }
   if (idle) return;
@@ -4190,7 +4314,7 @@ for (const slider of [timeSlider, rowSlider])
 
 /* ------------------- Pointer input ------------------- */
 
-const plotPoint = (e) => {
+const plotPoint = e => {
   const rect = plotCanvas.getBoundingClientRect();
   return {
     x: e.clientX - rect.left + viewport.scrollLeft,
@@ -4208,7 +4332,7 @@ document.body.appendChild(miniCursor);
 
 let miniX = 0;
 
-const setMini = (ms) => {
+const setMini = ms => {
   if (!populationCurve.length || ms < fullStart || ms > fullEnd) {
     miniCursor.hidden = true;
     if (miniBox) {
@@ -4265,14 +4389,14 @@ const tone = ([rest, lit], focus, litRgb, restRgb, mix = hoverT) => {
   return `rgb(${from.map((v, i) => Math.round(v + (to[i] - v) * mix)).join(",")})`;
 };
 
-const tweenHover = (last) => {
+const tweenHover = last => {
   const now = performance.now();
   const dt = last ? now - last : 0;
   hoverT = clamp(hoverT + (hoverGoal ? dt : -dt) / HOVER_FADE_MS, 0, 1);
   const [seenL, seenR] = hoverSeen;
   const goal = hoverGoal ? clamp(hoverStopNext + 1, seenL, seenR) : seenL;
   hoverWipe = (hoverWipe ?? seenL) + (goal - (hoverWipe ?? seenL)) * (1 - Math.exp(-dt / HOVER_WIPE_MS));
-  const settled = hoverT === hoverGoal && Math.abs(goal - hoverWipe) < 0.5;
+  const settled = hoverT === hoverGoal && Math.abs(goal - hoverWipe) < .5;
   if (hoverT === 0 && !hoverGoal) hoverRow = null;
   redraw();
   hoverTween = settled ? 0 : requestAnimationFrame(() => tweenHover(now));
@@ -4282,7 +4406,7 @@ const startTween = () => {
   if (!hoverTween) hoverTween = requestAnimationFrame(() => tweenHover(performance.now()));
 };
 
-const applyHoverRow = (next) => {
+const applyHoverRow = next => {
   clearTimeout(hoverTimer);
   hoverPending = next;
   if (next === null) {
@@ -4322,7 +4446,7 @@ const hideHover = () => {
   setAxisCursor(null);
 };
 
-const chipLabel = (ms) => {
+const chipLabel = ms => {
   const d = new Date(ms);
   if (pxPerYear >= 2500)
     return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -4331,7 +4455,7 @@ const chipLabel = (ms) => {
   return String(d.getFullYear());
 };
 
-const moveGuide = (clientX) => {
+const moveGuide = clientX => {
   const rect = viewport.getBoundingClientRect();
   const ms = xToDate(clientX - rect.left + viewport.scrollLeft);
   if (ms < fullStart || ms > fullEnd) {
@@ -4365,7 +4489,7 @@ viewport.addEventListener(
 
 viewport.addEventListener(
   "wheel",
-  (e) => {
+  e => {
     const pinch = e.ctrlKey || e.metaKey;
     if (!pinch && Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     e.preventDefault();
@@ -4374,7 +4498,7 @@ viewport.addEventListener(
       viewport.scrollTop += dy;
       return;
     }
-    zoomTime(Math.exp(-dy * (pinch ? 0.012 : 0.0032)), e.clientX, e.clientY);
+    zoomTime(Math.exp(-dy * (pinch ? .012 : .0032)), e.clientX, e.clientY);
     view.tau = pinch ? 70 : 95;
   },
   { passive: false }
@@ -4382,17 +4506,17 @@ viewport.addEventListener(
 
 window.addEventListener(
   "wheel",
-  (e) => {
+  e => {
     if (e.ctrlKey || e.metaKey) e.preventDefault();
   },
   { passive: false }
 );
 
 for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
-  document.addEventListener(type, (e) => e.preventDefault());
+  document.addEventListener(type, e => e.preventDefault());
 }
 
-viewport.addEventListener("mousedown", (e) => {
+viewport.addEventListener("mousedown", e => {
   stopMotion();
   dragging = true;
   dragMoved = false;
@@ -4402,7 +4526,7 @@ viewport.addEventListener("mousedown", (e) => {
   captureHighlight.style.display = "none";
 });
 
-window.addEventListener("mousemove", (e) => {
+window.addEventListener("mousemove", e => {
   if (!dragging) return;
   dragMoved = true;
   viewport.scrollLeft -= e.clientX - dragX;
@@ -4411,14 +4535,14 @@ window.addEventListener("mousemove", (e) => {
   dragY = e.clientY;
 });
 
-window.addEventListener("mouseup", (e) => {
+window.addEventListener("mouseup", e => {
   dragging = false;
   viewport.classList.remove("dragging");
 });
 
 viewport.addEventListener("scroll", () => setHoverRow(null, true), { passive: true });
 
-const onPlotHover = (e) => {
+const onPlotHover = e => {
   if (document.body.classList.contains("loading")) return;
   if (dragging || overviewDrag || e.target.closest("#timeline-overview")) {
     viewport.classList.remove("expandable", "over-capture");
@@ -4461,7 +4585,7 @@ const onPlotHover = (e) => {
 let hoverEvent = null;
 let hoverFrame = 0;
 
-viewport.addEventListener("mousemove", (e) => {
+viewport.addEventListener("mousemove", e => {
   hoverEvent = e;
   if (hoverFrame) return;
   hoverFrame = requestAnimationFrame(() => {
@@ -4475,7 +4599,7 @@ viewport.addEventListener("mouseleave", () => {
   hideHover();
 });
 
-viewport.addEventListener("click", (e) => {
+viewport.addEventListener("click", e => {
   if (dragMoved) return;
   if (pxPerYear < fitPx * ZOOMED_OUT) {
     zoomTime(CLICK_ZOOM, e.clientX, e.clientY);
@@ -4526,7 +4650,7 @@ const closeTopmost = () => {
   else if (isViewerOpen()) closeViewer();
 };
 
-document.addEventListener("keydown", (e) => {
+document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && ZOOM_KEYS.has(e.key)) e.preventDefault();
   if (e.key === "Escape") return closeTopmost();
   if (isViewerOpen()) {
@@ -4576,8 +4700,8 @@ const ranks = () => {
   if (rankKey === mergedHosts) return rankTables;
   rankKey = mergedHosts;
   rankTables = {
-    span: Float64Array.from(mergedHosts, (h) => h.lastMs - h.firstMs).sort(),
-    captures: Float64Array.from(mergedHosts, (h) => h.captures).sort(),
+    span: Float64Array.from(mergedHosts, h => h.lastMs - h.firstMs).sort(),
+    captures: Float64Array.from(mergedHosts, h => h.captures).sort(),
   };
   return rankTables;
 };
@@ -4586,7 +4710,7 @@ const percentBelow = (sorted, value) =>
   Math.round((lowerBound(sorted, value) / Math.max(1, sorted.length)) * 100);
 
 const HEAT_BINS = 180;
-const HEAT_STOPS = [[0, [62, 154, 44]], [0.38, [140, 224, 0]], [0.68, [255, 169, 0]], [1, [219, 47, 47]]];
+const HEAT_STOPS = [[0, [62, 154, 44]], [.38, [140, 224, 0]], [.68, [255, 169, 0]], [1, [219, 47, 47]]];
 
 const heatColour = (n, max) => {
   if (!n) return "transparent";
@@ -4611,7 +4735,7 @@ const heatGradient = (bins, max) => {
   return `linear-gradient(to right,${stops.join(",")})`;
 };
 
-const hostInsights = (host) => {
+const hostInsights = host => {
   const cached = insightCache.get(host);
   if (cached) return cached;
   const marks = [];
@@ -4624,7 +4748,7 @@ const hostInsights = (host) => {
     } else marks.push([seg.firstMs, true], [seg.lastMs, true]);
   }
   marks.sort((x, y) => x[0] - y[0]);
-  const times = marks.map((m) => m[0]);
+  const times = marks.map(m => m[0]);
   const from = host.firstMs;
   const span = Math.max(1, host.lastMs - from);
   const bins = new Array(RHYTHM_BINS).fill(0);
@@ -4646,7 +4770,7 @@ const hostInsights = (host) => {
   }
   const nb = clamp(Math.round(span / (7 * DAY_MS)), 48, HEAT_BINS);
   const heat = new Uint16Array(nb);
-  const slot = (t) => Math.min(nb - 1, Math.floor(((t - from) / span) * nb));
+  const slot = t => Math.min(nb - 1, Math.floor(((t - from) / span) * nb));
   for (const t of times) heat[slot(t)]++;
   const heatMax = Math.max(6, ...heat);
   const heatBackground = heatGradient(heat, heatMax);
@@ -4669,7 +4793,7 @@ const hostInsights = (host) => {
     heatBackground,
     sources,
     peak,
-    busiestAt: from + ((busiest + 0.5) / RHYTHM_BINS) * span,
+    busiestAt: from + ((busiest + .5) / RHYTHM_BINS) * span,
     gap,
     gapAt,
     longer: percentBelow(table.span, host.lastMs - host.firstMs),
@@ -4685,7 +4809,7 @@ const archiveList = (insights, active = null) => {
   const total = Math.max(1, insights.sources.reduce((sum, s) => sum + s.count, 0));
   const top = insights.sources.slice(0, 4);
   const rows = top
-    .map((s) => {
+    .map(s => {
       const share = Math.max(1, Math.round((s.count / total) * 100));
       const dim = active && s.name !== active ? ' style="color:var(--fg-muted)"' : "";
       return `<p class="popover__archive"${dim}><span>${esc(archiveLabel(s.name))}</span><em>${share}%</em></p>`;
@@ -4703,7 +4827,7 @@ const openInList = (insights, active, live = false) => {
   const top = sources.slice(0, live ? 3 : 4);
   const rows = [
     ...(live ? [openRow("Live site", true)] : []),
-    ...top.map((src) => openRow(archiveLabel(src.name), src.name === active)),
+    ...top.map(src => openRow(archiveLabel(src.name), src.name === active)),
   ].join("");
   const rest = sources.length - top.length;
   return `${rows}${rest > 0 ? `<p class="popover__sources">+${rest} more</p>` : ""}`;
@@ -4712,9 +4836,9 @@ const openInList = (insights, active, live = false) => {
 const stat = (label, value, active = false) =>
   `<div${active ? ' class="active"' : ""}><dt>${label}</dt><dd>${value}</dd></div>`;
 
-const statCols = (count) => (count <= 3 ? count : count % 2 === 0 && count !== 6 ? 2 : 3);
+const statCols = count => (count <= 3 ? count : count % 2 === 0 && count !== 6 ? 2 : 3);
 
-const statList = (cells) => `<dl class="popover__stats list">${cells.join("")}</dl>`;
+const statList = cells => `<dl class="popover__stats list">${cells.join("")}</dl>`;
 
 const CARD = `<article class="popover__card">
   <header class="popover__head"><span class="popover__host"></span><span class="popover__span"></span></header>
@@ -4750,8 +4874,8 @@ const showCard = ({ kind, host, insights, right, f, reading, facts, archives = "
     else el.textContent = value;
     if (morph) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
   };
-  const q = (sel) => card.querySelector(sel);
-  put(q(".popover__host"), `<i class="square ${host.live ? "ok" : "none"}"></i><span>${esc(shownURL(host.host))}</span>`, true);
+  const q = sel => card.querySelector(sel);
+  put(q(".popover__host"), `<i class="square ${host.live ? "ok" : "none"}"></i><span>${esc(shownUrl(host.host))}</span>`, true);
   put(q(".popover__span"), right, true);
   q(".popover__stats").className = `popover__stats c${statCols(facts.length)}`;
   put(q(".popover__stats"), facts.join(""), true);
@@ -4872,7 +4996,7 @@ const openViewer = (host, memento) => {
     ? mementos.concat({ ms: collectedMs, live: true })
     : mementos;
   viewerIndex = memento
-    ? Math.max(0, viewerMementos.findIndex((m) => m.ms === memento.ms && m.archive === memento.archive))
+    ? Math.max(0, viewerMementos.findIndex(m => m.ms === memento.ms && m.archive === memento.archive))
     : viewerMementos.length - 1;
   const from = popover.style.display !== "none" && popover.firstElementChild ? popover : null;
   const origin = from?.getBoundingClientRect();
@@ -4897,11 +5021,11 @@ const morphIntoViewer = (card, from) => {
   const radius = "round var(--radius-lg)";
   const clip = (t, r, b, l) => `inset(${t}px ${r}px ${b}px ${l}px ${radius})`;
   const open = { top: from.top - to.top, right: to.right - from.right, bottom: to.bottom - from.bottom, left: from.left - to.left };
-  viewerDialog.animate({ opacity: [0, 1] }, { duration: MORPH_MS * 0.5, easing: "ease-out" });
+  viewerDialog.animate({ opacity: [0, 1] }, { duration: MORPH_MS * .5, easing: "ease-out" });
   dialog.animate(
     [
       { clipPath: clip(open.top, open.right, open.bottom, open.left), easing: ease },
-      { clipPath: clip(open.top, 0, open.bottom, 0), offset: 0.5, easing: ease },
+      { clipPath: clip(open.top, 0, open.bottom, 0), offset: .5, easing: ease },
       { clipPath: clip(0, 0, 0, 0) },
     ],
     timing
@@ -4909,13 +5033,13 @@ const morphIntoViewer = (card, from) => {
   const box = ghost.animate(
     [
       { left: `${from.left}px`, width: `${from.width}px`, top: `${from.top}px`, height: `${from.height}px`, easing: ease },
-      { left: `${to.left}px`, width: `${to.width}px`, top: `${from.top}px`, height: `${from.height}px`, offset: 0.5, easing: ease },
+      { left: `${to.left}px`, width: `${to.width}px`, top: `${from.top}px`, height: `${from.height}px`, offset: .5, easing: ease },
       { left: `${to.left}px`, width: `${to.width}px`, top: `${to.top}px`, height: `${to.height}px` },
     ],
     timing
   );
-  card.animate({ opacity: [1, 0] }, { duration: MORPH_MS * 0.3, easing: "ease-out", fill: "forwards" });
-  ghost.animate({ opacity: [1, 1, 0], offset: [0, 0.7, 1] }, { duration: MORPH_MS, easing: "ease-in" });
+  card.animate({ opacity: [1, 0] }, { duration: MORPH_MS * .3, easing: "ease-out", fill: "forwards" });
+  ghost.animate({ opacity: [1, 1, 0], offset: [0, .7, 1] }, { duration: MORPH_MS, easing: "ease-in" });
   box.onfinish = () => ghost.remove();
   box.oncancel = () => ghost.remove();
 };
@@ -4927,9 +5051,10 @@ const closeViewer = () => {
   viewerHost = null;
   viewerMementos = [];
   viewerIndex = -1;
+  history.replaceState(null, "", location.pathname + location.search);
 };
 
-const stepViewer = (delta) => {
+const stepViewer = delta => {
   const next = viewerIndex + delta;
   if (next < 0 || next >= viewerMementos.length) return;
   viewerIndex = next;
@@ -4938,12 +5063,47 @@ const stepViewer = (delta) => {
 
 let viewerTick = 0;
 
+const WASTEBACK = "";
+
+const linkCapture = memento => {
+  viewerMeasureLink.hidden = true;
+  if (memento.live) return history.replaceState(null, "", location.pathname + location.search);
+
+  const link = toLink({
+    url: targetUrl(memento.url || viewerHost.url || viewerHost.host),
+    from: toStamp(new Date(memento.ms)),
+    archive: memento.archiveId,
+  });
+  history.replaceState(null, "", link);
+  if (!WASTEBACK) return;
+  viewerMeasureLink.href = WASTEBACK + link;
+  viewerMeasureLink.hidden = false;
+};
+
+const openLink = () => {
+  const { url, from, archive } = fromLink(location.hash);
+  if (!url) return;
+  skipIntro();
+
+  const wanted = address(targetUrl(url));
+  const found = mergedHosts
+    .filter(host => address(targetUrl(host.url || host.host)) === wanted)
+    .flatMap(host => mementosOf(host).map(memento => ({ host, memento })));
+  if (!found.length) return;
+
+  const held = found.filter(({ memento }) => memento.archiveId === archive);
+  const ms = from ? +fromStamp(from) : Date.now();
+  const away = ({ memento }) => Math.abs(memento.ms - ms);
+  const { host, memento } = (held.length ? held : found).reduce((a, b) => (away(b) < away(a) ? b : a));
+  openViewer(host, memento);
+};
+
 const showViewerCapture = async () => {
   const memento = viewerMementos[viewerIndex];
   if (!memento || !viewerHost) return;
   const requestId = ++viewerRequestId;
 
-  viewerHostEl.textContent = shownURL(viewerHost.host);
+  viewerHostEl.textContent = shownUrl(viewerHost.host);
   viewerArchiveEl.textContent = memento.live ? "Live web" : archiveLabel(memento.archive);
   viewerDateEl.textContent = memento.live
     ? `Live at ${prettyDate(memento.ms)}`
@@ -4951,7 +5111,7 @@ const showViewerCapture = async () => {
   viewerCountEl.textContent = `${(viewerIndex + 1).toLocaleString()} / ${viewerMementos.length.toLocaleString()}`;
   viewerPrevButton.disabled = viewerIndex === 0;
   viewerNextButton.disabled = viewerIndex === viewerMementos.length - 1;
-  viewerMessage.innerHTML = `<div class="progress"><div class="progress__head"><span class="progress__name">${esc(shownURL(viewerHost.host))}</span></div><div class="bar"><i></i></div><p class="progress__msg">Loading 0%</p></div>`;
+  viewerMessage.innerHTML = `<div class="progress"><div class="progress__head"><span class="progress__name">${esc(shownUrl(viewerHost.host))}</span></div><div class="bar"><i></i></div><p class="progress__msg">Loading 0%</p></div>`;
   clearInterval(viewerTick);
   const viewerStart = performance.now();
   viewerTick = setInterval(() => {
@@ -4966,9 +5126,10 @@ const showViewerCapture = async () => {
   viewerMessage.classList.add("loading");
   viewerMessage.hidden = false;
   viewerExternalLink.removeAttribute("href");
+  linkCapture(memento);
 
   if (memento.live) {
-    const url = targetURL(viewerHost.url || viewerHost.host).replace(
+    const url = targetUrl(viewerHost.url || viewerHost.host).replace(
       /^http:\/\//i,
       "https://"
     );
@@ -4980,14 +5141,14 @@ const showViewerCapture = async () => {
   const resolved = await resolveReplay(memento.archiveId, memento.archive);
   if (requestId !== viewerRequestId) return;
 
-  const url = mementoURL(
+  const url = replayUrl(
     resolved,
     toWayback(memento.ms),
     memento.url || viewerHost.url || viewerHost.host,
-    "no_toolbar"
+    "noToolbar"
   );
   viewerExternalLink.href = url;
-  if (resolved && !resolved.replay.no_toolbar) {
+  if (resolved && !resolved.replay.noToolbar) {
     viewerMessage.classList.remove("loading");
     viewerMessage.textContent = `${archiveLabel(memento.archive)} doesn't offer a toolbar-free view, so it can't be shown here. Use “Open in new tab ↗” instead.`;
     return;
@@ -5003,19 +5164,19 @@ viewerPrevButton.addEventListener("click", () => stepViewer(-1));
 viewerNextButton.addEventListener("click", () => stepViewer(1));
 $("viewer-reload-button").addEventListener("click", showViewerCapture);
 viewerCloseButton.addEventListener("click", closeViewer);
-viewerDialog.addEventListener("click", (e) => {
+viewerDialog.addEventListener("click", e => {
   if (e.target === viewerDialog) closeViewer();
 });
 
 /* ------------------- Filters ------------------- */
 
 const buildArchiveFilter = () => {
-  allArchives = [...new Set(hosts.map((h) => h.archive))].sort((a, b) =>
+  allArchives = [...new Set(hosts.map(h => h.archive))].sort((a, b) =>
     archiveParts(a).code.localeCompare(archiveParts(b).code)
   );
   archivesList.innerHTML = allArchives
     .map(
-      (name) => `<label class="menu-option on">
+      name => `<label class="menu-option on">
         <input type="checkbox" value="${esc(name)}" checked>
         ${(() => { const { code, name: full } = archiveParts(name); return `<span class="menu-code">${esc(code)}</span><span class="menu-label"><span>${esc(full)}</span></span>`; })()}
       </label>`
@@ -5040,14 +5201,14 @@ function marquee(el) {
   return () => { move.cancel(); fade.cancel(); el.classList.remove("scrolling"); if (el.querySelector(".marquee")) el.innerHTML = orig; };
 }
 
-document.addEventListener("mouseover", (e) => {
+document.addEventListener("mouseover", e => {
   if (!e.target.closest) return;
   const row = e.target.closest(MARQ_ROWS);
   if (!row || row._marq) return;
   const stops = [...row.querySelectorAll(MARQ_IN_ROW)].map(marquee).filter(Boolean);
   if (!stops.length) return;
   row._marq = true;
-  const leave = (ev) => { if (row.contains(ev.relatedTarget)) return; row.removeEventListener("mouseout", leave); row._marq = false; stops.forEach((f) => f()); };
+  const leave = ev => { if (row.contains(ev.relatedTarget)) return; row.removeEventListener("mouseout", leave); row._marq = false; stops.forEach(f => f()); };
   row.addEventListener("mouseout", leave);
 });
 
@@ -5066,13 +5227,13 @@ const renameArchives = () => {
   for (const host of mergedHosts) {
     if (!host.parts) continue;
     host.archive = host.parts[0].archive;
-    host.archives = [...new Set(host.parts.map((part) => part.archive))];
+    host.archives = [...new Set(host.parts.map(part => part.archive))];
     host.mementos = null;
   }
   const kept =
     selectedArchives.size === allArchives.length
       ? null
-      : new Set([...selectedArchives].map((name) => renamed.get(name) || name));
+      : new Set([...selectedArchives].map(name => renamed.get(name) || name));
   buildArchiveFilter();
   if (kept) selectArchives([...kept]);
   sortedCache.clear();
@@ -5081,11 +5242,11 @@ const renameArchives = () => {
   else refresh();
 };
 
-const setAllArchives = (checked) => {
+const setAllArchives = checked => {
   selectArchives(checked ? allArchives : []);
 };
 
-const selectArchives = (names) => {
+const selectArchives = names => {
   selectedArchives = new Set(names);
   for (const input of archivesList.querySelectorAll("input")) {
     input.checked = selectedArchives.has(input.value);
@@ -5098,7 +5259,7 @@ const syncArchiveLayout = () => {
   archivesSeparateButton.setAttribute("aria-pressed", String(archivesSeparate));
 };
 
-const setArchiveLayout = (separate) => {
+const setArchiveLayout = separate => {
   if (archivesSeparate === separate) return;
   archivesSeparate = separate;
   syncArchiveLayout();
@@ -5110,7 +5271,7 @@ const setArchiveLayout = (separate) => {
 archivesMergedButton.addEventListener("click", () => setArchiveLayout(false));
 archivesSeparateButton.addEventListener("click", () => setArchiveLayout(true));
 
-archivesList.addEventListener("change", (e) => {
+archivesList.addEventListener("change", e => {
   const checkbox = e.target;
   if (!checkbox.matches("input[type=checkbox]")) return;
   if (checkbox.checked) selectedArchives.add(checkbox.value);
@@ -5129,7 +5290,7 @@ archivesNoneButton.addEventListener("click", () => {
   refresh();
 });
 
-const splitURL = (address) => {
+const splitURL = address => {
   const cut = address.search(/[/?#]/);
   const authority = cut < 0 ? address : address.slice(0, cut);
   const path = cut < 0 ? "" : address.slice(cut);
@@ -5141,7 +5302,7 @@ const splitURL = (address) => {
   return { hostname, path };
 };
 
-const commonSuffix = (names) => {
+const commonSuffix = names => {
   if (!names.length) return "";
   let labels = names[0].split(".");
   for (const name of names) {
@@ -5159,14 +5320,14 @@ const commonSuffix = (names) => {
   return labels.length >= 2 ? labels.join(".") : "";
 };
 
-const classifyScopes = (rows) => {
-  const parsed = rows.map((row) => splitURL(row.host));
-  const names = new Set(parsed.map((p) => p.hostname));
+const classifyScopes = rows => {
+  const parsed = rows.map(row => splitURL(row.host));
+  const names = new Set(parsed.map(p => p.hostname));
   const base = commonSuffix([...names]);
   siteBase = names.has(base) ? base : "";
   if (base) names.add(base);
 
-  const hasParent = (hostname) => {
+  const hasParent = hostname => {
     const labels = hostname.split(".");
     for (let i = 1; i <= labels.length - 2; i++)
       if (names.has(labels.slice(i).join("."))) return true;
@@ -5182,7 +5343,7 @@ const classifyScopes = (rows) => {
 };
 
 const buildScopeFilter = () => {
-  scopeCounts = new Map(SCOPES.map((s) => [s.id, 0]));
+  scopeCounts = new Map(SCOPES.map(s => [s.id, 0]));
   for (const host of mergedHosts) bump(scopeCounts, host.scope);
   scopesList.innerHTML = SCOPES.map(({ id, label, hint }) => {
     const count = scopeCounts.get(id);
@@ -5195,10 +5356,10 @@ const buildScopeFilter = () => {
 };
 
 const setAllScopes = () => {
-  selectScopes(SCOPES.map((s) => s.id));
+  selectScopes(SCOPES.map(s => s.id));
 };
 
-const selectScopes = (ids) => {
+const selectScopes = ids => {
   selectedScopes = new Set(ids);
   for (const input of scopesList.querySelectorAll("input:not(:disabled)")) {
     input.checked = selectedScopes.has(input.value);
@@ -5206,7 +5367,7 @@ const selectScopes = (ids) => {
   }
 };
 
-scopesList.addEventListener("change", (e) => {
+scopesList.addEventListener("change", e => {
   const checkbox = e.target;
   if (!checkbox.matches("input[type=checkbox]")) return;
   if (checkbox.checked) selectedScopes.add(checkbox.value);
@@ -5235,7 +5396,7 @@ for (const { trigger, panel } of PICKERS) {
   });
 }
 
-document.addEventListener("click", (e) => {
+document.addEventListener("click", e => {
   for (const { root, panel } of PICKERS) {
     if (!panel.hidden && !root.contains(e.target)) {
       panel.hidden = true;
@@ -5259,11 +5420,11 @@ const VERTICAL = { core: 1 };
 const ZOOMABLE = new Set(["growth", "archiveheat", "sky", "survival", ...RADIAL, ...Object.keys(VERTICAL)]);
 const radialPan = { x: 0, y: 0 };
 let chartZoom = 1;
-let chartCentre = 0.5;
+let chartCentre = .5;
 let chartPlot = { left: 0, width: 1, top: 0, height: 1 };
 const chartZoomable = () => ZOOMABLE.has(viewMode);
 const chartWin = () => {
-  const half = 0.5 / chartZoom;
+  const half = .5 / chartZoom;
   chartCentre = clamp(chartCentre, half, 1 - half);
   return { f0: chartCentre - half, f1: chartCentre + half };
 };
@@ -5285,13 +5446,13 @@ const radialZoom = (zoom, px = 0, py = 0) => {
   syncChartSliders();
   renderActiveView();
 };
-const setChartZoom = (zoom, anchor = 0.5) => {
+const setChartZoom = (zoom, anchor = .5) => {
   if (RADIAL.has(viewMode)) return radialZoom(zoom);
   const { f0, f1 } = chartWin();
   const at = f0 + (f1 - f0) * anchor;
   chartZoom = clamp(zoom, 1, CHART_ZOOM_MAX);
-  const half = 0.5 / chartZoom;
-  chartCentre = at - (anchor - 0.5) * 2 * half;
+  const half = .5 / chartZoom;
+  chartCentre = at - (anchor - .5) * 2 * half;
   chartWin();
   syncChartSliders();
   renderActiveView();
@@ -5301,7 +5462,7 @@ const panRadial = (dx, dy) => {
   radialPan.y += dy;
   renderActiveView();
 };
-const panChart = (windowFrac) => {
+const panChart = windowFrac => {
   chartCentre += windowFrac / chartZoom;
   chartWin();
   renderActiveView();
@@ -5309,7 +5470,7 @@ const panChart = (windowFrac) => {
 const resetChart = () => {
   radialPan.x = radialPan.y = 0;
   chartZoom = 1;
-  chartCentre = 0.5;
+  chartCentre = .5;
   syncChartSliders();
   renderActiveView();
 };
@@ -5336,12 +5497,12 @@ const prepareChart = (canvas, pad = {}) => {
   ctx.lineWidth = 1;
   ctx.beginPath();
   if (band) {
-    ctx.moveTo(0, OVERVIEW_H - 0.5);
-    ctx.lineTo(w, OVERVIEW_H - 0.5);
+    ctx.moveTo(0, OVERVIEW_H - .5);
+    ctx.lineTo(w, OVERVIEW_H - .5);
   }
   if (axis) {
-    ctx.moveTo(0, h - AXIS_H + 0.5);
-    ctx.lineTo(w, h - AXIS_H + 0.5);
+    ctx.moveTo(0, h - AXIS_H + .5);
+    ctx.lineTo(w, h - AXIS_H + .5);
   }
   ctx.stroke();
   plot.width = Math.max(1, plot.right - plot.left);
@@ -5365,7 +5526,7 @@ const prepareChart = (canvas, pad = {}) => {
         ctx.restore();
       };
     }
-    mapped = (p) => ({ ...p, x: (p.x - cx0 - radialPan.x) / chartZoom + cx0, y: (p.y - cy0 - radialPan.y) / chartZoom + cy0 });
+    mapped = p => ({ ...p, x: (p.x - cx0 - radialPan.x) / chartZoom + cx0, y: (p.y - cy0 - radialPan.y) / chartZoom + cy0 });
   }
   const pointer = chartPointer?.canvas === canvas ? chartPointer : null;
   const inside =
@@ -5393,25 +5554,25 @@ const NEEDS_TWO = "Select two or more archives to see how they connect.";
 const niceStep = (max, count) => {
   const raw = Math.max(1, max) / count;
   const magnitude = 10 ** Math.floor(Math.log10(raw));
-  return [1, 2, 2.5, 5, 10].map((s) => s * magnitude).find((s) => s >= raw);
+  return [1, 2, 2.5, 5, 10].map(s => s * magnitude).find(s => s >= raw);
 };
 
 const yearStep = (years, maxTicks) => {
-  return [1, 2, 5, 10, 20, 25, 50].find((step) => years / step <= maxTicks) || 50;
+  return [1, 2, 5, 10, 20, 25, 50].find(step => years / step <= maxTicks) || 50;
 };
 
-const yearsLabel = (years) => `${years} yr${years === 1 ? "" : "s"}`;
-const percent = (value) => `${Math.round(value * 100)}%`;
+const yearsLabel = years => `${years} yr${years === 1 ? "" : "s"}`;
+const percent = value => `${Math.round(value * 100)}%`;
 
 const drawGridY = (ctx, plot, ticks) => {
   ctx.font = CHART_FONT_SM;
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   for (const { y, label, strong } of ticks) {
-    ctx.strokeStyle = ink(strong ? INK_LINE * 1.5 : 0.06);
+    ctx.strokeStyle = ink(strong ? INK_LINE * 1.5 : .06);
     ctx.beginPath();
-    ctx.moveTo(plot.left, Math.round(y) + 0.5);
-    ctx.lineTo(plot.right, Math.round(y) + 0.5);
+    ctx.moveTo(plot.left, Math.round(y) + .5);
+    ctx.lineTo(plot.right, Math.round(y) + .5);
     ctx.stroke();
     ctx.fillStyle = ink(INK_MUTED);
     ctx.fillText(label, plot.left - SPACE[3], y);
@@ -5433,16 +5594,16 @@ const relativeYearTicks = (maxMonths, xForMonth, maxTicks) => {
   const maxYears = maxMonths / 12;
   const step = yearStep(maxYears, maxTicks);
   const ticks = [];
-  for (let year = 0; year <= maxYears + 0.001; year += step)
+  for (let year = 0; year <= maxYears + .001; year += step)
     ticks.push({ x: xForMonth(year * 12), label: yearsLabel(year) });
   return ticks;
 };
 
 const drawCrosshair = (ctx, plot, x) => {
-  ctx.strokeStyle = ink(0.4);
+  ctx.strokeStyle = ink(.4);
   ctx.beginPath();
-  ctx.moveTo(Math.round(x) + 0.5, plot.top);
-  ctx.lineTo(Math.round(x) + 0.5, plot.bottom);
+  ctx.moveTo(Math.round(x) + .5, plot.top);
+  ctx.lineTo(Math.round(x) + .5, plot.bottom);
   ctx.stroke();
 };
 
@@ -5473,22 +5634,22 @@ const cached = (name, compute) => {
   return value;
 };
 
-const eraCohorts = (data) => {
-  const cohorts = TOP_ERAS.map((era) => ({ era, born: [] }));
+const eraCohorts = data => {
+  const cohorts = TOP_ERAS.map(era => ({ era, born: [] }));
   for (const host of data)
     for (const cohort of cohorts)
       if (host.firstMs >= cohort.era.startMs && host.firstMs < cohort.era.endMs)
         cohort.born.push(host);
-  return cohorts.filter((cohort) => cohort.born.length);
+  return cohorts.filter(cohort => cohort.born.length);
 };
 
-const eraAlpha = (i, count) => 0.3 + 0.4 * (i / Math.max(1, count - 1));
+const eraAlpha = (i, count) => .3 + .4 * (i / Math.max(1, count - 1));
 
 const renderGrowth = () => {
   const { ctx, plot, pointer } = prepareChart(growthCanvas);
   if (!visible.length) return drawEmpty(ctx);
 
-  const monthKey = (ms) => {
+  const monthKey = ms => {
     const d = new Date(ms);
     return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
   };
@@ -5517,7 +5678,7 @@ const renderGrowth = () => {
   const top = Math.ceil(maxVal / step) * step;
 
   const midY = plot.top + plot.height / 2;
-  const yFor = (value) => midY - (value / top) * (plot.height / 2);
+  const yFor = value => midY - (value / top) * (plot.height / 2);
   const { f0, f1 } = chartWin();
   const colW = plot.width / (months.length * (f1 - f0));
   const x0 = plot.left - f0 * months.length * colW;
@@ -5536,7 +5697,7 @@ const renderGrowth = () => {
 
   const endYear = new Date(fullEnd).getFullYear();
   const yStep = yearStep((endYear - first.getFullYear()) * (f1 - f0), 12);
-  const xForMs = (ms) =>
+  const xForMs = ms =>
     x0 + ((ms - months[0]) / (fullEnd - months[0])) * months.length * colW;
   const yearTicks = [];
   for (
@@ -5553,22 +5714,22 @@ const renderGrowth = () => {
   ctx.rect(plot.left, plot.top - 2, plot.width, plot.height + 4);
   ctx.clip();
   if (hover >= 0) {
-    ctx.fillStyle = ink(0.08);
+    ctx.fillStyle = ink(.08);
     ctx.fillRect(x0 + hover * colW - 2, plot.top, barW + 4, plot.height);
   }
 
   months.forEach((m, i) => {
     const x = x0 + i * colW;
     if (x < plot.left - colW || x > plot.right) return;
-    const dim = hover >= 0 && i !== hover ? 0.75 : 1;
-    ctx.fillStyle = ink(0.45 * dim);
+    const dim = hover >= 0 && i !== hover ? .75 : 1;
+    ctx.fillStyle = ink(.45 * dim);
     ctx.fillRect(
       x,
       yFor(born.get(m) || 0),
       barW,
       midY - yFor(born.get(m) || 0)
     );
-    ctx.fillStyle = ink(0.2 * dim);
+    ctx.fillStyle = ink(.2 * dim);
     ctx.fillRect(x, midY + 1, barW, yFor(-(died.get(m) || 0)) - midY);
   });
   ctx.restore();
@@ -5582,20 +5743,20 @@ const renderGrowth = () => {
       {
         label: "First captured",
         value: (born.get(m) || 0).toLocaleString(),
-        alpha: 0.45,
+        alpha: .45,
         kind: "rect",
       },
       {
         label: "Went dark",
         value: (died.get(m) || 0).toLocaleString(),
-        alpha: 0.2,
+        alpha: .2,
         kind: "rect",
       },
     ]
   );
 };
 
-const kaplanMeier = (spans) => {
+const kaplanMeier = spans => {
   const sorted = [...spans].sort((a, b) => a.t - b.t);
   const steps = [{ t: 0, s: 1 }];
   let atRisk = sorted.length;
@@ -5629,21 +5790,21 @@ const renderSurvival = () => {
   const cohorts = cached("survival", () => {
     const cohorts = eraCohorts(visible);
     for (const cohort of cohorts) {
-      const spans = cohort.born.map((h) => ({
+      const spans = cohort.born.map(h => ({
         t: Math.max(0, (h.lastMs - cohort.era.startMs) / MONTH_MS),
         died: !h.live,
       }));
       cohort.steps = kaplanMeier(spans);
-      cohort.maxT = maxOf(spans.map((s) => s.t));
+      cohort.maxT = maxOf(spans.map(s => s.t));
     }
     return cohorts;
   });
   if (!cohorts.length) return drawEmpty(ctx);
 
-  const maxMonths = Math.max(1, ...cohorts.map((c) => c.maxT));
+  const maxMonths = Math.max(1, ...cohorts.map(c => c.maxT));
   const { f0, f1 } = chartWin();
-  const xForMonth = (months) => plot.left + ((months / maxMonths - f0) / (f1 - f0)) * plot.width;
-  const yFor = (s) => plot.top + (1 - s) * plot.height;
+  const xForMonth = months => plot.left + ((months / maxMonths - f0) / (f1 - f0)) * plot.width;
+  const yFor = s => plot.top + (1 - s) * plot.height;
   const hoverMonths = pointer
     ? (f0 + ((pointer.x - plot.left) / plot.width) * (f1 - f0)) * maxMonths
     : null;
@@ -5658,15 +5819,15 @@ const renderSurvival = () => {
       if (distance < best) [best, active] = [distance, i];
     });
   }
-  const alphaFor = (i) => {
+  const alphaFor = i => {
     if (active < 0) return eraAlpha(i, cohorts.length);
-    return i === active ? 1 : 0.2;
+    return i === active ? 1 : .2;
   };
 
   drawGridY(
     ctx,
     plot,
-    [0, 0.25, 0.5, 0.75, 1].map((s) => ({
+    [0, .25, .5, .75, 1].map(s => ({
       y: yFor(s),
       label: percent(s),
       strong: s === 0,
@@ -5739,11 +5900,11 @@ const archiveMonths = () =>
     const last = new Date(fullEnd).getFullYear();
     const months = (last - first + 1) * 12;
     const rows = new Map();
-    const rowOf = (name) => {
+    const rowOf = name => {
       if (!rows.has(name)) rows.set(name, { name, bins: new Uint32Array(months), total: 0, first: Infinity, last: 0 });
       return rows.get(name);
     };
-    const slot = (ms) => {
+    const slot = ms => {
       const d = new Date(ms);
       return (d.getUTCFullYear() - first) * 12 + d.getUTCMonth();
     };
@@ -5763,8 +5924,8 @@ const archiveMonths = () =>
         }
       }
     const list = [...rows.values()].sort((a, b) => a.first - b.first || b.total - a.total);
-    const seen = list.flatMap((r) => Array.from(r.bins).filter(Boolean)).sort((a, b) => a - b);
-    const top = seen.length ? seen[Math.floor(seen.length * 0.97)] : 1;
+    const seen = list.flatMap(r => Array.from(r.bins).filter(Boolean)).sort((a, b) => a - b);
+    const top = seen.length ? seen[Math.floor(seen.length * .97)] : 1;
     return { list, first, months, max: Math.max(4, top) };
   });
 
@@ -5825,19 +5986,19 @@ const renderArchiveHeat = () => {
   list.forEach((row, i) => {
     const y = top + i * (rowH + gapY);
     const dim = live && i !== hoverRow;
-    ctx.fillStyle = ink(dim ? 0.3 : 0.85);
+    ctx.fillStyle = ink(dim ? .3 : .85);
     const { code, name: full } = archiveParts(row.name);
     ctx.fillText(code, CHART_GUTTER, y + rowH / 2);
     drawScrollLabel(ctx, full, CHART_GUTTER + CODE_W, y + rowH / 2, LABEL_COL - CHART_GUTTER * 2 - CODE_W, i === labelRow ? i : -1);
-    ctx.fillStyle = ink(0.035);
+    ctx.fillStyle = ink(.035);
     ctx.fillRect(plot.left, y, plot.width, rowH);
-    ctx.globalAlpha = dim ? 0.35 : 1;
+    ctx.globalAlpha = dim ? .35 : 1;
     for (let m = Math.max(0, Math.floor((plot.left - x0) / colW)); m < Math.min(months, Math.ceil((plot.right - x0) / colW)); m++) {
       const n = row.bins[m];
       if (!n) continue;
       ctx.fillStyle = heatColour(n, max);
       const cx = Math.max(plot.left, x0 + m * colW);
-      ctx.fillRect(cx, y, Math.max(1, Math.min(plot.right, x0 + (m + 1) * colW) - cx - 0.4), rowH);
+      ctx.fillRect(cx, y, Math.max(1, Math.min(plot.right, x0 + (m + 1) * colW) - cx - .4), rowH);
     }
     ctx.globalAlpha = 1;
   });
@@ -5859,16 +6020,16 @@ const renderArchiveHeat = () => {
   const n = row.bins[hoverCol];
   const year = first + Math.floor(hoverCol / 12);
   const month = new Date(Date.UTC(year, hoverCol % 12, 1)).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
-  const x = x0 + (hoverCol + 0.5) * colW;
-  ctx.strokeStyle = ink(0.5);
+  const x = x0 + (hoverCol + .5) * colW;
+  ctx.strokeStyle = ink(.5);
   ctx.beginPath();
-  ctx.moveTo(Math.round(x) + 0.5, top - 4);
-  ctx.lineTo(Math.round(x) + 0.5, top + list.length * (rowH + gapY));
+  ctx.moveTo(Math.round(x) + .5, top - 4);
+  ctx.lineTo(Math.round(x) + .5, top + list.length * (rowH + gapY));
   ctx.stroke();
   showChartPopover(pointer, archiveLabel(row.name), [
     { label: month, value: `${n.toLocaleString()} capture${n === 1 ? "" : "s"}`, kind: "rect" },
-    { label: "In total", value: row.total.toLocaleString(), alpha: 0.5, kind: "rect" },
-    { label: "Active", value: `${new Date(row.first).getFullYear()} – ${new Date(row.last).getFullYear()}`, alpha: 0.3, kind: "rect" },
+    { label: "In total", value: row.total.toLocaleString(), alpha: .5, kind: "rect" },
+    { label: "Active", value: `${new Date(row.first).getFullYear()} – ${new Date(row.last).getFullYear()}`, alpha: .3, kind: "rect" },
   ]);
 };
 
@@ -5882,7 +6043,7 @@ const spiralDays = () =>
     const origin = Date.UTC(first, 0, 1);
     const years = last - first + 1;
     const counts = new Uint32Array(years * 366);
-    const slotOf = (ms) => {
+    const slotOf = ms => {
       const d = new Date(ms);
       return (d.getUTCFullYear() - first) * 366 + Math.min(365, Math.floor((ms - Date.UTC(d.getUTCFullYear(), 0, 1)) / DAY_MS));
     };
@@ -5899,7 +6060,7 @@ const spiralDays = () =>
         }
       }
     const seen = Array.from(counts).filter(Boolean).sort((a, b) => a - b);
-    const top = seen.length ? seen[Math.floor(seen.length * 0.97)] : 1;
+    const top = seen.length ? seen[Math.floor(seen.length * .97)] : 1;
     return { first, years, origin, counts, max: Math.max(4, top), total };
   });
 
@@ -5912,9 +6073,9 @@ const renderSpiral = () => {
   const cx = plot.left + plot.width / 2;
   const cy = plot.top + plot.height / 2;
   const radius = Math.min(plot.width, plot.height) / 2 - 22;
-  const r0 = radius * 0.14;
+  const r0 = radius * .14;
   const gap = (radius - r0) / years;
-  const angle = (frac) => frac * Math.PI * 2 - Math.PI / 2;
+  const angle = frac => frac * Math.PI * 2 - Math.PI / 2;
   const at = (yearsIn, offset = 0) => {
     const a = angle(yearsIn - Math.floor(yearsIn + 1e-9));
     const r = r0 + gap * yearsIn + offset;
@@ -5926,13 +6087,13 @@ const renderSpiral = () => {
   ctx.textBaseline = "middle";
   for (let m = 0; m < 12; m++) {
     const a = angle(m / 12);
-    ctx.strokeStyle = ink(0.05);
+    ctx.strokeStyle = ink(.05);
     ctx.beginPath();
     ctx.moveTo(cx + Math.cos(a) * (r0 - 6), cy + Math.sin(a) * (r0 - 6));
     ctx.lineTo(cx + Math.cos(a) * (radius + 6), cy + Math.sin(a) * (radius + 6));
     ctx.stroke();
-    const am = angle((m + 0.5) / 12);
-    ctx.fillStyle = ink(0.4);
+    const am = angle((m + .5) / 12);
+    ctx.fillStyle = ink(.4);
     ctx.fillText(MONTH_LETTERS[m], cx + Math.cos(am) * (radius + 18), cy + Math.sin(am) * (radius + 18));
   }
 
@@ -5950,7 +6111,7 @@ const renderSpiral = () => {
   }
 
   ctx.lineCap = "butt";
-  const width = Math.max(1, gap * 0.84);
+  const width = Math.max(1, gap * .84);
   for (let turn = 0; turn < years; turn++) {
     for (let d = 0; d < 366; d++) {
       const n = counts[turn * 366 + d];
@@ -5962,7 +6123,7 @@ const renderSpiral = () => {
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
       ctx.lineWidth = lit ? width + 3 : width;
-      ctx.strokeStyle = lit ? ink(1) : n ? heatColour(n, max) : ink(0.045);
+      ctx.strokeStyle = lit ? ink(1) : n ? heatColour(n, max) : ink(.045);
       ctx.stroke();
     }
   }
@@ -5971,8 +6132,8 @@ const renderSpiral = () => {
   for (const era of TOP_ERAS) {
     const y = (era.startMs - data.origin) / YEAR_MS;
     if (y <= 0 || y >= years) continue;
-    const [x, yy] = at(y, gap * 0.9);
-    ctx.fillStyle = solid(0.8);
+    const [x, yy] = at(y, gap * .9);
+    ctx.fillStyle = solid(.8);
     ctx.beginPath();
     squarePath(ctx, x, yy, 2.5);
     ctx.fill();
@@ -5980,23 +6141,23 @@ const renderSpiral = () => {
     ctx.strokeStyle = `rgba(${BG},0.9)`;
     ctx.strokeText(era.label, x + 7, yy);
     ctx.lineWidth = 1;
-    ctx.fillStyle = ink(0.8);
+    ctx.fillStyle = ink(.8);
     ctx.fillText(era.label, x + 7, yy);
   }
 
   ctx.textAlign = "center";
-  ctx.fillStyle = ink(hover ? 0.9 : 0.55);
+  ctx.fillStyle = ink(hover ? .9 : .55);
   ctx.font = CHART_FONT_MD;
   if (hover) {
     const ms = data.origin + (hover.turn * 366 + hover.frac * 366) * DAY_MS * (365.25 / 366);
     ctx.fillText(DAY_LABEL.format(ms), cx, cy - 8);
-    ctx.fillStyle = ink(0.5);
+    ctx.fillStyle = ink(.5);
     ctx.font = CHART_FONT_SM;
     const n = counts[hover.slot];
     ctx.fillText(`${n.toLocaleString()} capture${n === 1 ? "" : "s"}`, cx, cy + 10);
   } else {
     ctx.fillText(data.total.toLocaleString(), cx, cy - 8);
-    ctx.fillStyle = ink(0.5);
+    ctx.fillStyle = ink(.5);
     ctx.font = CHART_FONT_SM;
     ctx.fillText("captures", cx, cy + 10);
   }
@@ -6014,10 +6175,10 @@ const hashUnit = (text, salt = 0) => {
   return ((h >>> 0) % 100000) / 100000;
 };
 
-const archiveCode = (name) => archiveParts(name).code;
+const archiveCode = name => archiveParts(name).code;
 
-const yearOrigin = (year) => Date.UTC(year, 0, 1);
-const monthName = (ms) => new Date(ms).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+const yearOrigin = year => Date.UTC(year, 0, 1);
+const monthName = ms => new Date(ms).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 
 const coreFossils = () =>
   cached("core-fossils", () => {
@@ -6051,7 +6212,7 @@ const renderCore = () => {
   const { f0, f1 } = chartWin();
   const rowH = plot.height / (months * (f1 - f0));
   const y0 = plot.top - f0 * months * rowH;
-  const colX = (i) => plot.left + lead + i * colW + (colW - bodyW) / 2;
+  const colX = i => plot.left + lead + i * colW + (colW - bodyW) / 2;
   const hoverCol = pointer ? clamp(Math.floor((pointer.x - plot.left - lead) / colW), 0, n - 1) : -1;
   const hoverMonth = pointer ? clamp(Math.floor((pointer.y - y0) / rowH), 0, months - 1) : -1;
 
@@ -6061,9 +6222,9 @@ const renderCore = () => {
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   for (let y = 0; y < years; y += step) {
-    const py = Math.round(y0 + y * 12 * rowH) + 0.5;
+    const py = Math.round(y0 + y * 12 * rowH) + .5;
     if (py < plot.top - 1 || py > plot.bottom + 1) continue;
-    ctx.strokeStyle = ink(0.06);
+    ctx.strokeStyle = ink(.06);
     ctx.beginPath();
     ctx.moveTo(plot.left, py);
     ctx.lineTo(plot.right, py);
@@ -6083,21 +6244,21 @@ const renderCore = () => {
     const dim = hoverCol >= 0 && i !== hoverCol;
     const top = y0 + (Math.floor((new Date(row.first).getUTCFullYear() - first) * 12 + new Date(row.first).getUTCMonth())) * rowH;
     const bottom = y0 + ((new Date(row.last).getUTCFullYear() - first) * 12 + new Date(row.last).getUTCMonth() + 1) * rowH;
-    ctx.globalAlpha = dim ? 0.45 : 1;
+    ctx.globalAlpha = dim ? .45 : 1;
     ctx.fillStyle = ink(INK_RAISED);
     ctx.fillRect(x, top, bodyW, Math.max(1, bottom - top));
     for (let m = Math.max(0, Math.floor((plot.top - y0) / rowH)); m < Math.min(months, Math.ceil((plot.bottom - y0) / rowH)); m++) {
       const c = row.bins[m];
       if (!c) continue;
       ctx.fillStyle = heatColour(c, max);
-      ctx.fillRect(x, y0 + m * rowH, bodyW, Math.ceil(rowH) + 0.5);
+      ctx.fillRect(x, y0 + m * rowH, bodyW, Math.ceil(rowH) + .5);
     }
     ctx.globalAlpha = 1;
   });
 
   const origin = yearOrigin(first);
   const spanMs = yearOrigin(first + months / 12) - origin;
-  ctx.fillStyle = solid(0.9);
+  ctx.fillStyle = solid(.9);
   for (const mark of marks) {
     const x = colX(mark.col) + 3 + mark.u * Math.max(1, bodyW - 6);
     const y = y0 + ((mark.ms - origin) / spanMs) * months * rowH;
@@ -6135,25 +6296,25 @@ const renderCore = () => {
   if (!pointer) return hideHover();
   const row = list[hoverCol];
   ctx.strokeStyle = ink(1);
-  ctx.strokeRect(colX(hoverCol) + 0.5, y0 + hoverMonth * rowH + 0.5, bodyW - 1, Math.max(2, rowH - 1));
+  ctx.strokeRect(colX(hoverCol) + .5, y0 + hoverMonth * rowH + .5, bodyW - 1, Math.max(2, rowH - 1));
   const count = row.bins[hoverMonth];
   showChartPopover(pointer, archiveLabel(row.name), [
-    { label: monthName(Date.UTC(first, hoverMonth, 1)), value: `${count.toLocaleString()} capture${count === 1 ? "" : "s"}`, kind: "rect", alpha: 0.55 },
+    { label: monthName(Date.UTC(first, hoverMonth, 1)), value: `${count.toLocaleString()} capture${count === 1 ? "" : "s"}`, kind: "rect", alpha: .55 },
     { label: "Went dark", value: dead[hoverCol][hoverMonth].toLocaleString(), kind: "rect", alpha: 1 },
-    { label: "In total", value: row.total.toLocaleString(), kind: "rect", alpha: 0.12 },
-    { label: "Active", value: `${new Date(row.first).getUTCFullYear()} – ${new Date(row.last).getUTCFullYear()}`, kind: "rect", alpha: 0.12 },
+    { label: "In total", value: row.total.toLocaleString(), kind: "rect", alpha: .12 },
+    { label: "Active", value: `${new Date(row.first).getUTCFullYear()} – ${new Date(row.last).getUTCFullYear()}`, kind: "rect", alpha: .12 },
   ]);
 };
 
 const skyStars = () =>
   cached("sky", () => {
     const end = fullEnd;
-    const stars = visible.map((host) => ({
+    const stars = visible.map(host => ({
       host,
       u: hashUnit(host.key),
       life: Math.max(DAY_MS, (host.live ? end : host.lastMs) - host.firstMs),
     }));
-    const maxLife = Math.max(DAY_MS, ...stars.map((s) => s.life));
+    const maxLife = Math.max(DAY_MS, ...stars.map(s => s.life));
     return { stars, maxLife };
   });
 
@@ -6164,9 +6325,9 @@ const renderSky = () => {
   const { stars, maxLife } = skyStars();
   const span = Math.max(1, fullEnd - fullStart);
   const { f0, f1 } = chartWin();
-  const xFor = (ms) => plot.left + ((((ms - fullStart) / span) - f0) / (f1 - f0)) * plot.width;
+  const xFor = ms => plot.left + ((((ms - fullStart) / span) - f0) / (f1 - f0)) * plot.width;
   const at = fullEnd;
-  const yFor = (u) => plot.top + (0.04 + 0.92 * u) * plot.height;
+  const yFor = u => plot.top + (.04 + .92 * u) * plot.height;
 
   let nearest = null;
   let nearestD = 12;
@@ -6177,10 +6338,10 @@ const renderSky = () => {
     if (x < plot.left - SPACE[1] || x > plot.right + SPACE[1]) continue;
     const y = yFor(star.u);
     let alpha;
-    const r = 0.9 + 2.3 * big;
+    const r = .9 + 2.3 * big;
     if (h.live || h.lastMs >= at) {
-      alpha = 0.45 + 0.5 * big;
-    } else alpha = 0.2 + 0.2 * Math.exp(-(at - h.lastMs) / (2 * YEAR_MS));
+      alpha = .45 + .5 * big;
+    } else alpha = .2 + .2 * Math.exp(-(at - h.lastMs) / (2 * YEAR_MS));
     ctx.fillStyle = solid(alpha);
     ctx.beginPath();
     squarePath(ctx, x, y, r);
@@ -6213,14 +6374,14 @@ const renderSky = () => {
   ctx.beginPath();
   squarePath(ctx, nearest.x, nearest.y, 6);
   ctx.stroke();
-  showChartPopover(pointer, shownURL(host.host), [
-    { label: "First observed", value: prettyDate(host.firstMs), kind: "rect", alpha: 0.6 },
-    { label: host.live ? "Status" : "Last observed", value: host.live ? "Live" : prettyDate(host.lastMs), kind: "rect", alpha: 0.6 },
-    { label: "Captures", value: (host.captures || 0).toLocaleString(), kind: "rect", alpha: 0.6 },
+  showChartPopover(pointer, shownUrl(host.host), [
+    { label: "First observed", value: prettyDate(host.firstMs), kind: "rect", alpha: .6 },
+    { label: host.live ? "Status" : "Last observed", value: host.live ? "Live" : prettyDate(host.lastMs), kind: "rect", alpha: .6 },
+    { label: "Captures", value: (host.captures || 0).toLocaleString(), kind: "rect", alpha: .6 },
   ]);
 };
 
-const trackChartPointer = (e) => {
+const trackChartPointer = e => {
   const rect = e.currentTarget.getBoundingClientRect();
   chartPointer = {
     canvas: e.currentTarget,
@@ -6240,13 +6401,13 @@ const orbitYears = () =>
   cached("orbit", () => {
     const { list, first, months } = archiveMonths();
     const years = months / 12;
-    const rows = list.map((row) => {
+    const rows = list.map(row => {
       const perYear = new Uint32Array(years);
       for (let m = 0; m < months; m++) perYear[Math.floor(m / 12)] += row.bins[m];
       return { row, perYear };
     });
-    const seen = rows.flatMap((r) => Array.from(r.perYear).filter(Boolean)).sort((a, b) => a - b);
-    const cap = seen.length ? seen[Math.floor(seen.length * 0.95)] : 1;
+    const seen = rows.flatMap(r => Array.from(r.perYear).filter(Boolean)).sort((a, b) => a - b);
+    const cap = seen.length ? seen[Math.floor(seen.length * .95)] : 1;
     return { rows, first, years, cap: Math.max(1, cap) };
   });
 
@@ -6259,17 +6420,17 @@ const renderOrbit = () => {
   const cx = plot.left + plot.width / 2;
   const cy = plot.top + plot.height / 2;
   const radius = Math.min(plot.width, plot.height) / 2 - 22;
-  const r0 = radius * 0.1;
+  const r0 = radius * .1;
   const gap = Math.min((radius - r0) / n, 30);
-  const angle = (y) => ((y + 0.5) / years) * Math.PI * 2 - Math.PI / 2;
+  const angle = y => ((y + .5) / years) * Math.PI * 2 - Math.PI / 2;
   const hoverRing = pointer ? Math.floor((Math.hypot(pointer.x - cx, pointer.y - cy) - r0) / gap) : -1;
   const turn = pointer ? (Math.atan2(pointer.y - cy, pointer.x - cx) + Math.PI / 2) / (Math.PI * 2) : 0;
   const hoverYear = pointer ? clamp(Math.floor((((turn % 1) + 1) % 1) * years), 0, years - 1) : -1;
   const hot = pointer && hoverRing >= 0 && hoverRing < n;
 
   rows.forEach(({ perYear }, i) => {
-    const r = r0 + (i + 0.5) * gap;
-    ctx.strokeStyle = ink(i === hoverRing ? 0.3 : 0.07);
+    const r = r0 + (i + .5) * gap;
+    ctx.strokeStyle = ink(i === hoverRing ? .3 : .07);
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.stroke();
@@ -6278,9 +6439,9 @@ const renderOrbit = () => {
       if (!c) continue;
       const v = Math.min(1, Math.sqrt(c / cap));
       const a = angle(y);
-      ctx.fillStyle = solid(hot && y === hoverYear ? 1 : 0.28 + 0.62 * v);
+      ctx.fillStyle = solid(hot && y === hoverYear ? 1 : .28 + .62 * v);
       ctx.beginPath();
-      squarePath(ctx, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.5 + (gap * 0.46 - 1.5) * v);
+      squarePath(ctx, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.5 + (gap * .46 - 1.5) * v);
       ctx.fill();
     }
   });
@@ -6303,7 +6464,7 @@ const renderOrbit = () => {
 
   if (!hot) return hideHover();
   const a = angle(hoverYear);
-  ctx.strokeStyle = ink(0.25);
+  ctx.strokeStyle = ink(.25);
   ctx.beginPath();
   ctx.moveTo(cx, cy);
   ctx.lineTo(cx + Math.cos(a) * (radius + 4), cy + Math.sin(a) * (radius + 4));
@@ -6311,9 +6472,9 @@ const renderOrbit = () => {
   const { row, perYear } = rows[hoverRing];
   const c = perYear[hoverYear];
   showChartPopover(pointer, archiveLabel(row.name), [
-    { label: String(first + hoverYear), value: `${c.toLocaleString()} capture${c === 1 ? "" : "s"}`, kind: "rect", alpha: 0.6 },
-    { label: "In total", value: row.total.toLocaleString(), kind: "rect", alpha: 0.2 },
-    { label: "Active", value: `${new Date(row.first).getUTCFullYear()} – ${new Date(row.last).getUTCFullYear()}`, kind: "rect", alpha: 0.2 },
+    { label: String(first + hoverYear), value: `${c.toLocaleString()} capture${c === 1 ? "" : "s"}`, kind: "rect", alpha: .6 },
+    { label: "In total", value: row.total.toLocaleString(), kind: "rect", alpha: .2 },
+    { label: "Active", value: `${new Date(row.first).getUTCFullYear()} – ${new Date(row.last).getUTCFullYear()}`, kind: "rect", alpha: .2 },
   ]);
 };
 
@@ -6331,7 +6492,7 @@ const captureStats = () =>
     const dayBy = new Uint32Array(years * 366 * n);
     const gaps = new Uint32Array(n * GAP_BINS);
     const starts = new Map();
-    const startOf = (y) => starts.get(y) ?? (starts.set(y, Date.UTC(y, 0, 1)), starts.get(y));
+    const startOf = y => starts.get(y) ?? (starts.set(y, Date.UTC(y, 0, 1)), starts.get(y));
     const seen = (a, ms, prev) => {
       hours[a * 24 + (Math.floor(ms / 3600000) % 24)]++;
       const y = new Date(ms).getUTCFullYear();
@@ -6367,7 +6528,7 @@ const renderDial = () => {
   const cx = plot.left + plot.width / 2;
   const cy = plot.top + plot.height / 2;
   const R = Math.min(plot.width, plot.height) / 2 - 28;
-  const r0 = R * 0.2;
+  const r0 = R * .2;
   const ring = Math.min((R - r0) / n, 26);
   const rim = r0 + ring * n;
   const TAU = Math.PI * 2;
@@ -6381,7 +6542,7 @@ const renderDial = () => {
       hoverHour = Math.floor((((Math.atan2(pointer.y - cy, pointer.x - cx) + Math.PI / 2) % TAU) + TAU) % TAU / TAU * 24) % 24;
     }
   }
-  const total = (i) => { let s = 0; for (let h = 0; h < 24; h++) s += hours[i * 24 + h]; return s; };
+  const total = i => { let s = 0; for (let h = 0; h < 24; h++) s += hours[i * 24 + h]; return s; };
   for (let i = 0; i < n; i++) {
     let peak = 1;
     for (let h = 0; h < 24; h++) peak = Math.max(peak, hours[i * 24 + h]);
@@ -6390,10 +6551,10 @@ const renderDial = () => {
     for (let h = 0; h < 24; h++) {
       const c = hours[i * 24 + h];
       if (!c) continue;
-      const a0 = (h / 24) * TAU - Math.PI / 2 + 0.012;
-      const a1 = ((h + 1) / 24) * TAU - Math.PI / 2 - 0.012;
+      const a0 = (h / 24) * TAU - Math.PI / 2 + .012;
+      const a1 = ((h + 1) / 24) * TAU - Math.PI / 2 - .012;
       const on = hoverRing < 0 || hoverRing === i;
-      ctx.globalAlpha = on ? 1 : 0.2;
+      ctx.globalAlpha = on ? 1 : .2;
       ctx.fillStyle = heatColour(c, peak);
       ctx.beginPath();
       ctx.arc(cx, cy, outer, a0, a1);
@@ -6438,9 +6599,9 @@ const renderDial = () => {
   for (let h = 1; h < 24; h++) if (hours[hoverRing * 24 + h] > hours[hoverRing * 24 + busiest]) busiest = h;
   const c = hours[hoverRing * 24 + hoverHour];
   showChartPopover(pointer, archiveLabel(list[hoverRing].name), [
-    { label: `${pad2(hoverHour)}:00 UTC`, value: c.toLocaleString(), kind: "rect", alpha: 0.9 },
-    { label: "Of its captures", value: percent(c / (total(hoverRing) || 1)), kind: "rect", alpha: 0.5 },
-    { label: "Busiest hour", value: `${pad2(busiest)}:00`, kind: "rect", alpha: 0.25 },
+    { label: `${pad2(hoverHour)}:00 UTC`, value: c.toLocaleString(), kind: "rect", alpha: .9 },
+    { label: "Of its captures", value: percent(c / (total(hoverRing) || 1)), kind: "rect", alpha: .5 },
+    { label: "Busiest hour", value: `${pad2(busiest)}:00`, kind: "rect", alpha: .25 },
   ]);
 };
 
@@ -6464,11 +6625,11 @@ const renderQuilt = () => {
       const c = days[y * 366 + d];
       if (!c) continue;
       ctx.fillStyle = heatColour(Math.log1p(c), lit);
-      ctx.fillRect(plot.left + d * cw, plot.top + y * rh + 0.5, Math.max(1, cw - 0.5), Math.max(1, rh - 1.5));
+      ctx.fillRect(plot.left + d * cw, plot.top + y * rh + .5, Math.max(1, cw - .5), Math.max(1, rh - 1.5));
     }
   if (hy >= 0) {
     ctx.strokeStyle = ink(1);
-    ctx.strokeRect(plot.left + hd * cw - 0.5, plot.top + hy * rh, Math.max(cw, 2) + 1, rh - 0.5);
+    ctx.strokeRect(plot.left + hd * cw - .5, plot.top + hy * rh, Math.max(cw, 2) + 1, rh - .5);
   }
   ctx.font = CHART_FONT_SM;
   ctx.textBaseline = "middle";
@@ -6496,19 +6657,19 @@ const renderQuilt = () => {
   for (let a = 0; a < n; a++) if (dayBy[(hy * 366 + hd) * n + a] > (top < 0 ? 0 : dayBy[(hy * 366 + hd) * n + top])) top = a;
   let yearTotal = 0;
   for (let d = 0; d < 366; d++) yearTotal += days[hy * 366 + d];
-  const rows = [{ label: "Captures", value: c.toLocaleString(), kind: "rect", alpha: 0.9 }];
-  if (top >= 0) rows.push({ label: "Busiest archive", value: archiveCode(list[top].name), kind: "rect", alpha: 0.5 });
-  rows.push({ label: `In ${first + hy}`, value: yearTotal.toLocaleString(), kind: "rect", alpha: 0.25 });
+  const rows = [{ label: "Captures", value: c.toLocaleString(), kind: "rect", alpha: .9 }];
+  if (top >= 0) rows.push({ label: "Busiest archive", value: archiveCode(list[top].name), kind: "rect", alpha: .5 });
+  rows.push({ label: `In ${first + hy}`, value: yearTotal.toLocaleString(), kind: "rect", alpha: .25 });
   showChartPopover(pointer, prettyDate(date.getTime()), rows);
 };
 
-const gapText = (hrs) =>
+const gapText = hrs =>
   hrs < 24 ? `${Math.max(1, Math.round(hrs))} h`
   : hrs < 24 * 14 ? `${Math.round(hrs / 24)} d`
   : hrs < 24 * 60 ? `${Math.round(hrs / 168)} wk`
   : hrs < 8766 * 2 ? `${Math.round(hrs / 730)} mo`
   : `${Math.round(hrs / 8766)} yr`;
-const gapAt = (b) => 10 ** ((b / GAP_BINS) * GAP_TOP);
+const gapAt = b => 10 ** ((b / GAP_BINS) * GAP_TOP);
 
 const renderCadence = () => {
   const { ctx, plot, pointer } = prepareChart(cadenceCanvas, { axis: false, band: false, left: CHART_LEFT, top: OVERVIEW_H, bottom: SPACE[6] });
@@ -6525,7 +6686,7 @@ const renderCadence = () => {
   if (!shown.length) return drawEmpty(ctx);
   const step = Math.min(plot.height / shown.length, 90);
   const amp = Math.min(step * 1.7, step + 48);
-  const bx = (b) => plot.left + ((b + 0.5) / GAP_BINS) * plot.width;
+  const bx = b => plot.left + ((b + .5) / GAP_BINS) * plot.width;
   const curves = shown.map(({ i, sum }) => {
     const raw = Array.from({ length: GAP_BINS }, (_, b) => gaps[i * GAP_BINS + b] / sum);
     const soft = raw.map((v, b) => (raw[Math.max(0, b - 1)] + 2 * v + raw[Math.min(GAP_BINS - 1, b + 1)]) / 4);
@@ -6542,11 +6703,11 @@ const renderCadence = () => {
     }
   }
   const marks = [[1, "1 h"], [24, "1 d"], [168, "1 wk"], [730, "1 mo"], [8766, "1 yr"]];
-  ctx.strokeStyle = ink(0.08);
+  ctx.strokeStyle = ink(.08);
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (const [hrs] of marks) {
-    const x = Math.round(plot.left + (Math.log10(hrs) / GAP_TOP) * plot.width) + 0.5;
+    const x = Math.round(plot.left + (Math.log10(hrs) / GAP_TOP) * plot.width) + .5;
     ctx.moveTo(x, plot.top);
     ctx.lineTo(x, plot.top + step * shown.length);
   }
@@ -6561,16 +6722,16 @@ const renderCadence = () => {
     ctx.closePath();
     ctx.fillStyle = "#fff";
     ctx.fill();
-    ctx.fillStyle = ink(on ? 0.14 : 0.04);
+    ctx.fillStyle = ink(on ? .14 : .04);
     ctx.fill();
-    ctx.strokeStyle = ink(on ? (hover === k ? 1 : 0.6) : 0.2);
+    ctx.strokeStyle = ink(on ? (hover === k ? 1 : .6) : .2);
     ctx.stroke();
   });
   ctx.font = CHART_FONT_SM;
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "right";
   curves.forEach((curve, k) => {
-    ctx.fillStyle = ink(hover === k ? 1 : hover < 0 ? INK_MUTED : 0.3);
+    ctx.fillStyle = ink(hover === k ? 1 : hover < 0 ? INK_MUTED : .3);
     ctx.fillText(archiveCode(list[curve.i].name), plot.left - SPACE[2], plot.top + (k + 1) * step - 2);
   });
   ctx.textAlign = "center";
@@ -6584,12 +6745,12 @@ const renderCadence = () => {
   let median = 0;
   for (let b = 0; b < GAP_BINS; b++) {
     acc += curve.raw[b];
-    if (acc >= 0.5) { median = b; break; }
+    if (acc >= .5) { median = b; break; }
   }
   showChartPopover(pointer, archiveLabel(list[curve.i].name), [
-    { label: `${gapText(gapAt(hoverBin))} – ${gapText(gapAt(hoverBin + 1))}`, value: percent(curve.raw[hoverBin]), kind: "rect", alpha: 0.9 },
-    { label: "Usual wait", value: gapText(gapAt(median + 0.5)), kind: "rect", alpha: 0.5 },
-    { label: "Revisits", value: curve.sum.toLocaleString(), kind: "rect", alpha: 0.25 },
+    { label: `${gapText(gapAt(hoverBin))} – ${gapText(gapAt(hoverBin + 1))}`, value: percent(curve.raw[hoverBin]), kind: "rect", alpha: .9 },
+    { label: "Usual wait", value: gapText(gapAt(median + .5)), kind: "rect", alpha: .5 },
+    { label: "Revisits", value: curve.sum.toLocaleString(), kind: "rect", alpha: .25 },
   ]);
 };
 
@@ -6600,7 +6761,7 @@ const loomData = () =>
     const n = list.length;
     const nodes = list.map((_, i) => {
       const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-      return { x: Math.cos(a) * 0.9, y: Math.sin(a) * 0.9, a };
+      return { x: Math.cos(a) * .9, y: Math.sin(a) * .9, a };
     });
     const pts = [];
     const held = new Uint32Array(n);
@@ -6627,14 +6788,14 @@ const loomData = () =>
       }
       if (ids.length === 1) {
         const { a } = nodes[ids[0]];
-        const rho = 0.9 * (0.22 + 0.74 * u1 ** 0.55);
-        const side = (u2 + u3 - 1) * 0.3 * (1.1 - rho);
+        const rho = .9 * (.22 + .74 * u1 ** .55);
+        const side = (u2 + u3 - 1) * .3 * (1.1 - rho);
         x = Math.cos(a) * rho - Math.sin(a) * side;
         y = Math.sin(a) * rho + Math.cos(a) * side;
         only[ids[0]]++;
       } else {
-        x += (u2 - 0.5) * 0.05;
-        y += (u3 - 0.5) * 0.05;
+        x += (u2 - .5) * .05;
+        y += (u3 - .5) * .05;
       }
       for (const i of ids) held[i]++;
       maxCaptures = Math.max(maxCaptures, total);
@@ -6652,8 +6813,8 @@ const renderLoom = () => {
   const cx = plot.left + plot.width / 2;
   const cy = plot.top + plot.height / 2;
   const R = Math.min(plot.width, plot.height) / 2 - 34;
-  const px = (p) => cx + p.x * R;
-  const py = (p) => cy + p.y * R;
+  const px = p => cx + p.x * R;
+  const py = p => cy + p.y * R;
 
   let hoverPt = null;
   let hoverNode = -1;
@@ -6679,17 +6840,17 @@ const renderLoom = () => {
     const bx = px(p);
     const by = py(p);
     ctx.moveTo(bx, by);
-    ctx.quadraticCurveTo((bx + ax) / 2 * 0.62 + cx * 0.38, (by + ay) / 2 * 0.62 + cy * 0.38, ax, ay);
+    ctx.quadraticCurveTo((bx + ax) / 2 * .62 + cx * .38, (by + ay) / 2 * .62 + cy * .38, ax, ay);
   };
   ctx.lineCap = "round";
   ctx.lineWidth = LINE;
-  ctx.strokeStyle = ink(focus ? 0.008 : 0.02);
+  ctx.strokeStyle = ink(focus ? .008 : .02);
   ctx.beginPath();
   for (const p of pts) if (p.ids.length > 1) for (const i of p.ids) thread(p, i);
   ctx.stroke();
   if (focus) {
-    ctx.strokeStyle = ink(hoverPt ? 0.9 : 0.16);
-    ctx.lineWidth = hoverPt ? 1.5 : 0.7;
+    ctx.strokeStyle = ink(hoverPt ? .9 : .16);
+    ctx.lineWidth = hoverPt ? 1.5 : .7;
     ctx.beginPath();
     if (hoverPt) for (const i of hoverPt.ids) thread(hoverPt, i);
     else for (const p of pts) if (p.ids.length > 1 && p.ids.includes(hoverNode)) for (const i of p.ids) thread(p, i);
@@ -6702,19 +6863,19 @@ const renderLoom = () => {
     ctx.beginPath();
     for (const p of pts) {
       if (p.live !== live || !select(p)) continue;
-      const r = 0.9 + 1.5 * Math.sqrt(p.total / maxCaptures);
+      const r = .9 + 1.5 * Math.sqrt(p.total / maxCaptures);
       const x = px(p);
       ctx.moveTo(x + r, py(p));
       squarePath(ctx, x, py(p), r);
     }
     ctx.fill();
   };
-  const lit = hoverNode >= 0 ? (p) => p.ids.includes(hoverNode) : () => true;
-  const dim = hoverNode >= 0 ? (p) => !p.ids.includes(hoverNode) : () => false;
-  drawCaptures(false, hoverNode >= 0 ? 0.04 : 0.22, dim);
-  drawCaptures(true, hoverNode >= 0 ? 0.06 : 0.5, dim);
-  drawCaptures(false, hoverNode >= 0 ? 0.5 : 0.22, lit);
-  drawCaptures(true, hoverNode >= 0 ? 0.9 : 0.5, lit);
+  const lit = hoverNode >= 0 ? p => p.ids.includes(hoverNode) : () => true;
+  const dim = hoverNode >= 0 ? p => !p.ids.includes(hoverNode) : () => false;
+  drawCaptures(false, hoverNode >= 0 ? .04 : .22, dim);
+  drawCaptures(true, hoverNode >= 0 ? .06 : .5, dim);
+  drawCaptures(false, hoverNode >= 0 ? .5 : .22, lit);
+  drawCaptures(true, hoverNode >= 0 ? .9 : .5, lit);
   if (hoverPt) {
     ctx.fillStyle = solid(1);
     ctx.beginPath();
@@ -6729,14 +6890,14 @@ const renderLoom = () => {
     const y = cy + node.y * R;
     const on = !focus || focus.has(i);
     const r = 3 + 6 * Math.sqrt(held[i] / maxHeld);
-    ctx.fillStyle = solid(on ? 0.92 : 0.2);
+    ctx.fillStyle = solid(on ? .92 : .2);
     ctx.beginPath();
     squarePath(ctx, x, y, r);
     ctx.fill();
-    const lx = cx + Math.cos(node.a) * (R * 0.9 + r + 12) + (Math.cos(node.a) > 0.2 ? 4 : Math.cos(node.a) < -0.2 ? -4 : 0);
-    const ly = cy + Math.sin(node.a) * (R * 0.9 + r + 12);
-    ctx.textAlign = Math.cos(node.a) > 0.2 ? "left" : Math.cos(node.a) < -0.2 ? "right" : "center";
-    ctx.fillStyle = ink(on ? (i === hoverNode || (hoverPt && focus.has(i)) ? 1 : INK_MUTED) : 0.25);
+    const lx = cx + Math.cos(node.a) * (R * .9 + r + 12) + (Math.cos(node.a) > .2 ? 4 : Math.cos(node.a) < -.2 ? -4 : 0);
+    const ly = cy + Math.sin(node.a) * (R * .9 + r + 12);
+    ctx.textAlign = Math.cos(node.a) > .2 ? "left" : Math.cos(node.a) < -.2 ? "right" : "center";
+    ctx.fillStyle = ink(on ? (i === hoverNode || (hoverPt && focus.has(i)) ? 1 : INK_MUTED) : .25);
     ctx.fillText(archiveCode(list[i].name), lx, ly);
   });
   ctx.textAlign = "left";
@@ -6747,17 +6908,17 @@ const renderLoom = () => {
   if (hoverPt) {
     const p = hoverPt;
     const top = [...p.weight].sort((a, b) => b[1] - a[1])[0];
-    return showChartPopover(pointer, shownURL(p.host.host), [
-      { label: "Archives", value: p.ids.length.toLocaleString(), kind: "rect", alpha: 0.9 },
-      { label: `Most kept · ${archiveCode(list[top[0]].name)}`, value: top[1].toLocaleString(), kind: "rect", alpha: 0.5 },
-      { label: p.live ? "Still live" : "Went dark", value: p.live ? "Live" : prettyDate(p.host.lastMs), kind: "rect", alpha: p.live ? 0.9 : 0.25 },
+    return showChartPopover(pointer, shownUrl(p.host.host), [
+      { label: "Archives", value: p.ids.length.toLocaleString(), kind: "rect", alpha: .9 },
+      { label: `Most kept · ${archiveCode(list[top[0]].name)}`, value: top[1].toLocaleString(), kind: "rect", alpha: .5 },
+      { label: p.live ? "Still live" : "Went dark", value: p.live ? "Live" : prettyDate(p.host.lastMs), kind: "rect", alpha: p.live ? .9 : .25 },
     ]);
   }
   if (hoverNode >= 0)
     return showChartPopover(pointer, archiveLabel(list[hoverNode].name), [
-      { label: "URLs held", value: held[hoverNode].toLocaleString(), kind: "rect", alpha: 0.9 },
-      { label: "Only here", value: only[hoverNode].toLocaleString(), kind: "rect", alpha: 0.5 },
-      { label: "Shared", value: (held[hoverNode] - only[hoverNode]).toLocaleString(), kind: "rect", alpha: 0.25 },
+      { label: "URLs held", value: held[hoverNode].toLocaleString(), kind: "rect", alpha: .9 },
+      { label: "Only here", value: only[hoverNode].toLocaleString(), kind: "rect", alpha: .5 },
+      { label: "Shared", value: (held[hoverNode] - only[hoverNode]).toLocaleString(), kind: "rect", alpha: .25 },
     ]);
   hideHover();
 };
@@ -6785,9 +6946,9 @@ const familyData = () =>
     }
     const nodes = [];
     let maxDepth = 1;
-    const weigh = (node) => {
+    const weigh = node => {
       node.leaves = Math.max(1, node.hosts.length);
-      node.live = node.hosts.filter((h) => h.live).length;
+      node.live = node.hosts.filter(h => h.live).length;
       node.captures = node.hosts.reduce((sum, h) => sum + (h.captures || 0), 0);
       node.size = node.hosts.length;
       let sum = 0;
@@ -6819,11 +6980,11 @@ const familyData = () =>
       node.tout = nodes.length;
     };
     place(root, -Math.PI / 2, (Math.PI * 3) / 2);
-    const depths = nodes.filter((node) => node.hosts.length).map((node) => node.depth).sort((p, q) => p - q);
-    const reach = Math.max(2, depths[Math.floor(depths.length * 0.97)] || 2);
+    const depths = nodes.filter(node => node.hosts.length).map(node => node.depth).sort((p, q) => p - q);
+    const reach = Math.max(2, depths[Math.floor(depths.length * .97)] || 2);
     for (const node of nodes)
-      node.r = node.depth ? (node.depth <= reach ? 0.2 + 0.7 * (node.depth / reach) ** 0.8 : 0.9 + 0.05 * Math.min(3, node.depth - reach)) : 0;
-    const maxCaptures = Math.max(1, ...nodes.map((node) => node.captures));
+      node.r = node.depth ? (node.depth <= reach ? .2 + .7 * (node.depth / reach) ** .8 : .9 + .05 * Math.min(3, node.depth - reach)) : 0;
+    const maxCaptures = Math.max(1, ...nodes.map(node => node.captures));
     return { root, nodes, count, maxDepth, maxCaptures, maxSize: Math.max(1, root.size) };
   });
 
@@ -6848,9 +7009,9 @@ const renderFamily = () => {
       if (d < best) [best, hover] = [d, node];
     }
   }
-  const kin = (node) =>
+  const kin = node =>
     !hover || node === hover || (node.tin >= hover.tin && node.tin < hover.tout) || (hover.tin >= node.tin && hover.tin < node.tout);
-  const line = (node) => {
+  const line = node => {
     const parent = node.parent;
     const mid = (parent.r + node.r) / 2;
     ctx.moveTo(X(parent), Y(parent));
@@ -6858,10 +7019,10 @@ const renderFamily = () => {
   };
 
   ctx.lineCap = "round";
-  const tiers = [0, 0.002, 0.02, Infinity];
+  const tiers = [0, .002, .02, Infinity];
   for (let t = 0; t < 3; t++) {
-    ctx.lineWidth = 0.5 + t * 0.7;
-    ctx.strokeStyle = ink(hover ? 0.03 : 0.1 + t * 0.06);
+    ctx.lineWidth = .5 + t * .7;
+    ctx.strokeStyle = ink(hover ? .03 : .1 + t * .06);
     ctx.beginPath();
     for (const node of nodes) {
       const share = node.size / maxSize;
@@ -6871,7 +7032,7 @@ const renderFamily = () => {
   }
   if (hover) {
     ctx.lineWidth = 1;
-    ctx.strokeStyle = ink(0.45);
+    ctx.strokeStyle = ink(.45);
     ctx.beginPath();
     for (const node of nodes) if (node.parent && kin(node)) line(node);
     ctx.stroke();
@@ -6888,18 +7049,18 @@ const renderFamily = () => {
     ctx.beginPath();
     for (const node of nodes) {
       if (!node.depth || !node.hosts.length || !pick(node)) continue;
-      const alive = node.hosts.some((h) => h.live);
+      const alive = node.hosts.some(h => h.live);
       if (alive !== live) continue;
-      const r = 0.9 + 2 * Math.sqrt(node.captures / maxCaptures);
+      const r = .9 + 2 * Math.sqrt(node.captures / maxCaptures);
       ctx.moveTo(X(node) + r, Y(node));
       squarePath(ctx, X(node), Y(node), r);
     }
     ctx.fill();
   };
-  squares(false, hover ? 0.06 : 0.28, (node) => !kin(node));
-  squares(true, hover ? 0.1 : 0.7, (node) => !kin(node));
-  squares(false, 0.3, kin);
-  squares(true, 0.85, kin);
+  squares(false, hover ? .06 : .28, node => !kin(node));
+  squares(true, hover ? .1 : .7, node => !kin(node));
+  squares(false, .3, kin);
+  squares(true, .85, kin);
   ctx.fillStyle = solid(1);
   ctx.beginPath();
   squarePath(ctx, cx, cy, 4);
@@ -6918,9 +7079,9 @@ const renderFamily = () => {
   for (let node = hover; node.parent; node = node.parent) trail.push(node.name);
   const name = `${trail.join(".")}${root.name === "web" ? "" : `.${root.name}`}`;
   showChartPopover(pointer, name, [
-    { label: "Descended", value: (hover.size - hover.hosts.length).toLocaleString(), kind: "rect", alpha: 0.9 },
-    { label: "Generation", value: hover.depth.toLocaleString(), kind: "rect", alpha: 0.5 },
-    { label: "Still live", value: hover.live.toLocaleString(), kind: "rect", alpha: 0.25 },
+    { label: "Descended", value: (hover.size - hover.hosts.length).toLocaleString(), kind: "rect", alpha: .9 },
+    { label: "Generation", value: hover.depth.toLocaleString(), kind: "rect", alpha: .5 },
+    { label: "Still live", value: hover.live.toLocaleString(), kind: "rect", alpha: .25 },
   ]);
 };
 
@@ -6940,7 +7101,7 @@ const relayData = () =>
       }
       for (const a of firsts.keys()) held[a]++;
       if (firsts.size < 2) continue;
-      const order = [...firsts].sort((p, q) => p[1] - q[1] || p[0] - q[0]).map((entry) => entry[0]);
+      const order = [...firsts].sort((p, q) => p[1] - q[1] || p[0] - q[0]).map(entry => entry[0]);
       for (let k = 0; k + 1 < order.length; k++) {
         const key = order[k] * n + order[k + 1];
         flow.set(key, (flow.get(key) || 0) + 1);
@@ -6950,27 +7111,27 @@ const relayData = () =>
       .map(([key, c]) => ({ a: Math.floor(key / n), b: key % n, c }))
       .sort((p, q) => q.c - p.c)
       .slice(0, 70);
-    const maxFlow = Math.max(1, ...edges.map((edge) => edge.c));
+    const maxFlow = Math.max(1, ...edges.map(edge => edge.c));
     const maxHeld = Math.max(1, ...held);
 
-    const eras = TOP_ERAS.filter((era) => era.endMs > fullStart && era.startMs < fullEnd);
-    const eraOf = (ms) => {
-      const i = eras.findIndex((era) => ms >= era.startMs && ms < era.endMs);
+    const eras = TOP_ERAS.filter(era => era.endMs > fullStart && era.startMs < fullEnd);
+    const eraOf = ms => {
+      const i = eras.findIndex(era => ms >= era.startMs && ms < era.endMs);
       return i < 0 ? (ms < eras[0].startMs ? 0 : eras.length - 1) : i;
     };
-    const group = list.map((row) => (eras.length ? eraOf(row.first) : 0));
+    const group = list.map(row => (eras.length ? eraOf(row.first) : 0));
     const used = [...new Set(group)].sort((p, q) => p - q);
     const anchor = new Map(
       used.map((g, k) => {
         const a = (k / used.length) * Math.PI * 2 - Math.PI / 2;
-        return [g, [Math.cos(a) * 0.55, Math.sin(a) * 0.55]];
+        return [g, [Math.cos(a) * .55, Math.sin(a) * .55]];
       })
     );
 
     const hash = (i, s) => Math.sin(i * 127.1 + s * 311.7) * 43758.5453 % 1;
     const pos = list.map((_, i) => {
       const [ax, ay] = anchor.get(group[i]);
-      return [ax + hash(i, 1) * 0.18, ay + hash(i, 2) * 0.18];
+      return [ax + hash(i, 1) * .18, ay + hash(i, 2) * .18];
     });
     for (let step = 0; step < 320; step++) {
       const force = pos.map(() => [0, 0]);
@@ -6978,8 +7139,8 @@ const relayData = () =>
         for (let k = i + 1; k < n; k++) {
           const dx = pos[i][0] - pos[k][0];
           const dy = pos[i][1] - pos[k][1];
-          const d2 = Math.max(0.0025, dx * dx + dy * dy);
-          const push = 0.0006 / d2;
+          const d2 = Math.max(.0025, dx * dx + dy * dy);
+          const push = .0006 / d2;
           const d = Math.sqrt(d2);
           force[i][0] += (dx / d) * push;
           force[i][1] += (dy / d) * push;
@@ -6989,7 +7150,7 @@ const relayData = () =>
       for (const edge of edges) {
         const dx = pos[edge.b][0] - pos[edge.a][0];
         const dy = pos[edge.b][1] - pos[edge.a][1];
-        const pull = 0.02 * Math.sqrt(edge.c / maxFlow);
+        const pull = .02 * Math.sqrt(edge.c / maxFlow);
         force[edge.a][0] += dx * pull;
         force[edge.a][1] += dy * pull;
         force[edge.b][0] -= dx * pull;
@@ -6997,19 +7158,19 @@ const relayData = () =>
       }
       for (let i = 0; i < n; i++) {
         const [ax, ay] = anchor.get(group[i]);
-        force[i][0] += (ax - pos[i][0]) * 0.16;
-        force[i][1] += (ay - pos[i][1]) * 0.16;
+        force[i][0] += (ax - pos[i][0]) * .16;
+        force[i][1] += (ay - pos[i][1]) * .16;
         pos[i][0] += force[i][0] * 4;
         pos[i][1] += force[i][1] * 4;
         const out = Math.hypot(pos[i][0], pos[i][1]);
-        if (out > 0.88) {
-          pos[i][0] *= 0.88 / out;
-          pos[i][1] *= 0.88 / out;
+        if (out > .88) {
+          pos[i][0] *= .88 / out;
+          pos[i][1] *= .88 / out;
         }
       }
     }
-    const span = (axis) => {
-      const values = pos.map((p) => p[axis]);
+    const span = axis => {
+      const values = pos.map(p => p[axis]);
       const lo = Math.min(...values);
       const hi = Math.max(...values);
       for (const p of pos) p[axis] = ((p[axis] - lo) / Math.max(1e-6, hi - lo)) * 2 - 1;
@@ -7035,8 +7196,8 @@ const renderRelay = () => {
   const cy = plot.top + plot.height / 2;
   const rx = plot.width / 2 - 56;
   const ry = plot.height / 2 - 36;
-  const at = (i) => [cx + pos[i][0] * rx, cy + pos[i][1] * ry];
-  const radius = (i) => 3 + 8 * Math.sqrt(held[i] / maxHeld);
+  const at = i => [cx + pos[i][0] * rx, cy + pos[i][1] * ry];
+  const radius = i => 3 + 8 * Math.sqrt(held[i] / maxHeld);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const time = still ? 0 : performance.now() / 1000;
 
@@ -7055,19 +7216,19 @@ const renderRelay = () => {
   ctx.textBaseline = "middle";
 
   ctx.lineCap = "round";
-  const curve = (edge) => {
+  const curve = edge => {
     const [ax, ay] = at(edge.a);
     const [bx, by] = at(edge.b);
     const len = Math.hypot(bx - ax, by - ay) || 1;
-    return { ax, ay, bx, by, qx: (ax + bx) / 2 - ((by - ay) / len) * len * 0.2, qy: (ay + by) / 2 + ((bx - ax) / len) * len * 0.2 };
+    return { ax, ay, bx, by, qx: (ax + bx) / 2 - ((by - ay) / len) * len * .2, qy: (ay + by) / 2 + ((bx - ax) / len) * len * .2 };
   };
   const shapes = edges.map(curve);
   edges.forEach((edge, e) => {
     const s = shapes[e];
     const lit = hover < 0 || edge.a === hover || edge.b === hover;
     const k = Math.sqrt(edge.c / maxFlow);
-    ctx.lineWidth = 0.6 + 4.4 * k;
-    ctx.strokeStyle = ink(lit ? (hover < 0 ? 0.08 + 0.22 * k : 0.2 + 0.5 * k) : 0.025);
+    ctx.lineWidth = .6 + 4.4 * k;
+    ctx.strokeStyle = ink(lit ? (hover < 0 ? .08 + .22 * k : .2 + .5 * k) : .025);
     ctx.beginPath();
     ctx.moveTo(s.ax, s.ay);
     ctx.quadraticCurveTo(s.qx, s.qy, s.bx, s.by);
@@ -7078,9 +7239,9 @@ const renderRelay = () => {
     const s = shapes[e];
     const k = Math.sqrt(edge.c / maxFlow);
     const count = 1 + Math.round(5 * k);
-    ctx.fillStyle = solid(hover < 0 ? 0.55 : 0.9);
+    ctx.fillStyle = solid(hover < 0 ? .55 : .9);
     for (let p = 0; p < count; p++) {
-      const t = (time * (0.12 + 0.1 * k) + p / count + edge.a * 0.137) % 1;
+      const t = (time * (.12 + .1 * k) + p / count + edge.a * .137) % 1;
       const u = 1 - t;
       ctx.beginPath();
       squarePath(ctx, u * u * s.ax + 2 * u * t * s.qx + t * t * s.bx, u * u * s.ay + 2 * u * t * s.qy + t * t * s.by, 1.2 + 1.2 * k);
@@ -7093,12 +7254,12 @@ const renderRelay = () => {
   for (let i = 0; i < n; i++) {
     const [x, y] = at(i);
     const r = radius(i);
-    const near = hover < 0 || i === hover || edges.some((edge) => (edge.a === hover && edge.b === i) || (edge.b === hover && edge.a === i));
-    ctx.fillStyle = solid((0.3 + 0.6 * (used.indexOf(group[i]) / tones)) * (near ? 1 : 0.25));
+    const near = hover < 0 || i === hover || edges.some(edge => (edge.a === hover && edge.b === i) || (edge.b === hover && edge.a === i));
+    ctx.fillStyle = solid((.3 + .6 * (used.indexOf(group[i]) / tones)) * (near ? 1 : .25));
     ctx.beginPath();
     squarePath(ctx, x, y, r);
     ctx.fill();
-    ctx.fillStyle = ink(i === hover ? 1 : near ? INK_MUTED : 0.25);
+    ctx.fillStyle = ink(i === hover ? 1 : near ? INK_MUTED : .25);
     ctx.fillText(archiveCode(list[i].name), x, y + r + 10);
   }
   ctx.textAlign = "left";
@@ -7123,10 +7284,10 @@ const renderRelay = () => {
     if ((edge.a === hover || edge.b === hover) && (!top || edge.c > top.c)) top = edge;
   }
   const rows = [
-    { label: "Kept first", value: out.toLocaleString(), kind: "rect", alpha: 0.9 },
-    { label: "Took on", value: into.toLocaleString(), kind: "rect", alpha: 0.5 },
+    { label: "Kept first", value: out.toLocaleString(), kind: "rect", alpha: .9 },
+    { label: "Took on", value: into.toLocaleString(), kind: "rect", alpha: .5 },
   ];
-  if (top) rows.push({ label: `Busiest path · ${archiveCode(list[top.a === hover ? top.b : top.a].name)}`, value: top.c.toLocaleString(), kind: "rect", alpha: 0.25 });
+  if (top) rows.push({ label: `Busiest path · ${archiveCode(list[top.a === hover ? top.b : top.a].name)}`, value: top.c.toLocaleString(), kind: "rect", alpha: .25 });
   showChartPopover(pointer, archiveLabel(list[hover].name), rows);
 };
 
@@ -7139,7 +7300,7 @@ const arcData = () =>
     const only = new Uint32Array(n);
     const pairs = new Map();
     for (const host of visible) {
-      const ids = [...new Set(chartSegments(host).map((seg) => index.get(seg.archive || host.archive)).filter((i) => i != null))];
+      const ids = [...new Set(chartSegments(host).map(seg => index.get(seg.archive || host.archive)).filter(i => i != null))];
       for (const i of ids) held[i]++;
       if (ids.length === 1) only[ids[0]]++;
       for (let x = 0; x < ids.length; x++)
@@ -7150,7 +7311,7 @@ const arcData = () =>
         }
     }
     const arcs = [...pairs].map(([key, c]) => ({ a: Math.floor(key / n), b: key % n, c })).sort((p, q) => p.c - q.c);
-    return { list, held, only, arcs, maxArc: Math.max(1, ...arcs.map((arc) => arc.c)), maxHeld: Math.max(1, ...held) };
+    return { list, held, only, arcs, maxArc: Math.max(1, ...arcs.map(arc => arc.c)), maxHeld: Math.max(1, ...held) };
   });
 
 const renderArcs = () => {
@@ -7167,7 +7328,7 @@ const renderArcs = () => {
     return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, a];
   };
   let hover = -1;
-  if (pointer && Math.hypot(pointer.x - cx, pointer.y - cy) > R * 0.55) {
+  if (pointer && Math.hypot(pointer.x - cx, pointer.y - cy) > R * .55) {
     let best = 26;
     for (let i = 0; i < n; i++) {
       const [x, y] = at(i);
@@ -7182,11 +7343,11 @@ const renderArcs = () => {
     const [bx, by] = at(arc.b);
     const lit = hover < 0 || arc.a === hover || arc.b === hover;
     const k = Math.sqrt(arc.c / maxArc);
-    ctx.lineWidth = 0.6 + 6 * k;
-    ctx.strokeStyle = ink(lit ? (hover < 0 ? 0.1 + 0.3 * k : 0.25 + 0.55 * k) : 0.03);
+    ctx.lineWidth = .6 + 6 * k;
+    ctx.strokeStyle = ink(lit ? (hover < 0 ? .1 + .3 * k : .25 + .55 * k) : .03);
     ctx.beginPath();
     ctx.moveTo(ax, ay);
-    ctx.quadraticCurveTo(cx + ((ax + bx) / 2 - cx) * 0.2, cy + ((ay + by) / 2 - cy) * 0.2, bx, by);
+    ctx.quadraticCurveTo(cx + ((ax + bx) / 2 - cx) * .2, cy + ((ay + by) / 2 - cy) * .2, bx, by);
     ctx.stroke();
   }
   ctx.lineWidth = 1;
@@ -7196,15 +7357,15 @@ const renderArcs = () => {
   for (let i = 0; i < n; i++) {
     const [x, y, a] = at(i);
     const r = 2.5 + 5 * Math.sqrt(held[i] / maxHeld);
-    ctx.fillStyle = solid(hover < 0 || i === hover ? 0.9 : 0.25);
+    ctx.fillStyle = solid(hover < 0 || i === hover ? .9 : .25);
     ctx.beginPath();
     squarePath(ctx, x, y, r);
     ctx.fill();
     const [lx, ly] = at(i, R + r + 12);
     const code = archiveCode(list[i].name);
-    ctx.textAlign = Math.cos(a) > 0.2 ? "left" : Math.cos(a) < -0.2 ? "right" : "center";
-    ctx.fillStyle = ink(i === hover ? 1 : hover < 0 ? INK_MUTED : 0.3);
-    ctx.fillText(code, lx + (Math.cos(a) > 0.2 ? 4 : Math.cos(a) < -0.2 ? -4 : 0), ly);
+    ctx.textAlign = Math.cos(a) > .2 ? "left" : Math.cos(a) < -.2 ? "right" : "center";
+    ctx.fillStyle = ink(i === hover ? 1 : hover < 0 ? INK_MUTED : .3);
+    ctx.fillText(code, lx + (Math.cos(a) > .2 ? 4 : Math.cos(a) < -.2 ? -4 : 0), ly);
   }
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
@@ -7217,24 +7378,24 @@ const renderArcs = () => {
   }
   const best = [...mate].sort((p, q) => q[1] - p[1])[0];
   const rows = [
-    { label: "URLs held", value: held[hover].toLocaleString(), kind: "rect", alpha: 0.6 },
+    { label: "URLs held", value: held[hover].toLocaleString(), kind: "rect", alpha: .6 },
     { label: "Only here", value: only[hover].toLocaleString(), kind: "rect", alpha: 1 },
   ];
-  if (best) rows.push({ label: `Most shared · ${archiveCode(list[best[0]].name)}`, value: best[1].toLocaleString(), kind: "rect", alpha: 0.3 });
+  if (best) rows.push({ label: `Most shared · ${archiveCode(list[best[0]].name)}`, value: best[1].toLocaleString(), kind: "rect", alpha: .3 });
   showChartPopover(pointer, archiveLabel(list[hover].name), rows);
 };
 
 const riverData = () =>
   cached("river", () => {
-    const eras = TOP_ERAS.filter((era) => era.endMs > fullStart && era.startMs < fullEnd);
+    const eras = TOP_ERAS.filter(era => era.endMs > fullStart && era.startMs < fullEnd);
     const K = eras.length;
-    const eraOf = (ms) => {
-      const i = eras.findIndex((era) => ms >= era.startMs && ms < era.endMs);
+    const eraOf = ms => {
+      const i = eras.findIndex(era => ms >= era.startMs && ms < era.endMs);
       return i < 0 ? (ms < eras[0].startMs ? 0 : K - 1) : i;
     };
     const flow = Array.from({ length: K }, () => new Uint32Array(K + 1));
     for (const host of visible) flow[eraOf(host.firstMs)][host.live ? K : eraOf(host.lastMs)]++;
-    const born = flow.map((row) => row.reduce((a, b) => a + b, 0));
+    const born = flow.map(row => row.reduce((a, b) => a + b, 0));
     const ended = Array.from({ length: K + 1 }, (_, j) => flow.reduce((sum, row) => sum + row[j], 0));
     return { eras, K, flow, born, ended };
   });
@@ -7249,8 +7410,8 @@ const renderRiver = () => {
   const total = born.reduce((a, b) => a + b, 0) || 1;
   const gaps = Math.max(born.length, ended.length) - 1;
   const scale = (plot.height - gap * gaps) / total;
-  const xl = plot.left + plot.width * 0.26;
-  const xr = plot.left + plot.width * 0.74 - barW;
+  const xl = plot.left + plot.width * .26;
+  const xr = plot.left + plot.width * .74 - barW;
   const top = plot.top;
 
   const left = [];
@@ -7279,7 +7440,7 @@ const renderRiver = () => {
   if (pointer) {
     if (pointer.x >= xl + barW && pointer.x <= xr) {
       const t = (pointer.x - (xl + barW)) / (xr - xl - barW);
-      hoverRibbon = ribbons.find((r) => {
+      hoverRibbon = ribbons.find(r => {
         const y0 = edge(t, r.ly, r.ry);
         return pointer.y >= y0 && pointer.y <= y0 + r.t;
       });
@@ -7288,10 +7449,10 @@ const renderRiver = () => {
     else if (pointer.x >= xr - 6 && pointer.x <= xr + barW + 6)
       ended.forEach((count, j) => pointer.y >= right[j] && pointer.y <= right[j] + count * scale && (hoverBar = { side: 1, i: j }));
   }
-  const related = (r) => !hoverBar || (hoverBar.side === 0 ? r.i === hoverBar.i : r.j === hoverBar.i);
+  const related = r => !hoverBar || (hoverBar.side === 0 ? r.i === hoverBar.i : r.j === hoverBar.i);
   for (const r of ribbons) {
     const lit = hoverRibbon ? r === hoverRibbon : related(r);
-    ctx.fillStyle = ink(hoverRibbon || hoverBar ? (lit ? 0.4 : 0.04) : r.j === K ? 0.2 : 0.1);
+    ctx.fillStyle = ink(hoverRibbon || hoverBar ? (lit ? .4 : .04) : r.j === K ? .2 : .1);
     ctx.beginPath();
     ctx.moveTo(xl + barW, r.ly);
     ctx.bezierCurveTo(mid, r.ly, mid, r.ry, xr, r.ry);
@@ -7303,24 +7464,24 @@ const renderRiver = () => {
 
   ctx.font = CHART_FONT_SM;
   ctx.textBaseline = "middle";
-  const names = [...eras.map((era) => era.label), "Still live"];
+  const names = [...eras.map(era => era.label), "Still live"];
   born.forEach((count, i) => {
     const h = Math.max(1, count * scale);
     const on = !hoverBar || (hoverBar.side === 0 && hoverBar.i === i);
-    ctx.fillStyle = ink(on ? 0.9 : 0.25);
+    ctx.fillStyle = ink(on ? .9 : .25);
     ctx.fillRect(xl, left[i], barW, h);
     ctx.textAlign = "right";
-    ctx.fillStyle = ink(on ? 1 : 0.3);
+    ctx.fillStyle = ink(on ? 1 : .3);
     ctx.fillText(names[i], xl - SPACE[3], left[i] + h / 2);
   });
   ended.forEach((count, j) => {
     if (!count) return;
     const h = Math.max(1, count * scale);
     const on = !hoverBar || (hoverBar.side === 1 && hoverBar.i === j);
-    ctx.fillStyle = ink(on ? (j === K ? 0.45 : 0.9) : 0.25);
+    ctx.fillStyle = ink(on ? (j === K ? .45 : .9) : .25);
     ctx.fillRect(xr, right[j], barW, h);
     ctx.textAlign = "left";
-    ctx.fillStyle = ink(on ? 1 : 0.3);
+    ctx.fillStyle = ink(on ? 1 : .3);
     ctx.fillText(names[j], xr + barW + SPACE[3], right[j] + h / 2);
   });
   ctx.textAlign = "left";
@@ -7329,20 +7490,20 @@ const renderRiver = () => {
   if (hoverRibbon) {
     const r = hoverRibbon;
     return showChartPopover(pointer, `${names[r.i]} → ${r.j === K ? "Still live" : names[r.j]}`, [
-      { label: "URLs", value: r.c.toLocaleString(), kind: "rect", alpha: 0.6 },
-      { label: `Of ${names[r.i]}`, value: percent(r.c / born[r.i]), kind: "rect", alpha: 0.35 },
-      { label: r.j === K ? "Of those live" : `Of ${names[r.j]} ends`, value: percent(r.c / ended[r.j]), kind: "rect", alpha: 0.2 },
+      { label: "URLs", value: r.c.toLocaleString(), kind: "rect", alpha: .6 },
+      { label: `Of ${names[r.i]}`, value: percent(r.c / born[r.i]), kind: "rect", alpha: .35 },
+      { label: r.j === K ? "Of those live" : `Of ${names[r.j]} ends`, value: percent(r.c / ended[r.j]), kind: "rect", alpha: .2 },
     ]);
   }
   if (hoverBar) {
     const { side, i } = hoverBar;
     const rows = side === 0
       ? [
-          { label: "First captured", value: born[i].toLocaleString(), kind: "rect", alpha: 0.6 },
-          { label: "Still live", value: flow[i][K].toLocaleString(), kind: "rect", alpha: 0.35 },
-          { label: "Went dark in this era", value: flow[i][i].toLocaleString(), kind: "rect", alpha: 0.2 },
+          { label: "First captured", value: born[i].toLocaleString(), kind: "rect", alpha: .6 },
+          { label: "Still live", value: flow[i][K].toLocaleString(), kind: "rect", alpha: .35 },
+          { label: "Went dark in this era", value: flow[i][i].toLocaleString(), kind: "rect", alpha: .2 },
         ]
-      : [{ label: i === K ? "Live today" : "Went dark", value: ended[i].toLocaleString(), kind: "rect", alpha: 0.6 }];
+      : [{ label: i === K ? "Live today" : "Went dark", value: ended[i].toLocaleString(), kind: "rect", alpha: .6 }];
     return showChartPopover(pointer, names[i], rows);
   }
   hideHover();
@@ -7368,7 +7529,7 @@ for (const canvas of [
   canvas.addEventListener("pointermove", trackChartPointer);
   canvas.addEventListener(
     "wheel",
-    (e) => {
+    e => {
       if (!chartZoomable()) return;
       e.preventDefault();
       const sign = VERTICAL[viewMode];
@@ -7377,7 +7538,7 @@ for (const canvas of [
         if (e.ctrlKey || e.metaKey) {
           const px = e.clientX - rect.left - (chartPlot.left + chartPlot.width / 2);
           const py = e.clientY - rect.top - (chartPlot.top + chartPlot.height / 2);
-          return radialZoom(chartZoom * Math.exp(-e.deltaY * 0.01), px, py);
+          return radialZoom(chartZoom * Math.exp(-e.deltaY * .01), px, py);
         }
         return panRadial(-e.deltaX, -e.deltaY);
       }
@@ -7385,19 +7546,19 @@ for (const canvas of [
         const anchor = sign
           ? clamp((e.clientY - rect.top - chartPlot.top) / chartPlot.height, 0, 1)
           : clamp((e.clientX - rect.left - chartPlot.left) / chartPlot.width, 0, 1);
-        return setChartZoom(chartZoom * Math.exp(-e.deltaY * 0.01), sign === -1 ? 1 - anchor : anchor);
+        return setChartZoom(chartZoom * Math.exp(-e.deltaY * .01), sign === -1 ? 1 - anchor : anchor);
       }
       if (sign) return panChart((sign * e.deltaY) / chartPlot.height);
       panChart((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / chartPlot.width);
     },
     { passive: false }
   );
-  canvas.addEventListener("pointerdown", (e) => {
+  canvas.addEventListener("pointerdown", e => {
     if (!chartZoomable() || e.button) return;
     chartDrag = { x: e.clientX, y: e.clientY, moved: 0 };
     canvas.setPointerCapture(e.pointerId);
   });
-  canvas.addEventListener("pointermove", (e) => {
+  canvas.addEventListener("pointermove", e => {
     if (!chartDrag) return;
     const dx = e.clientX - chartDrag.x;
     const dy = e.clientY - chartDrag.y;
@@ -7435,7 +7596,7 @@ document.body.appendChild(tip);
 let tipTimer = 0;
 let tipFor = null;
 
-const adoptTitle = (el) => {
+const adoptTitle = el => {
   if (el.tagName === "IFRAME") return;
   const text = el.getAttribute("title");
   el.removeAttribute("title");
@@ -7452,7 +7613,7 @@ const hideTip = () => {
   tipFor = null;
 };
 
-const showTip = (el) => {
+const showTip = el => {
   if (el.getAttribute("aria-expanded") === "true") return;
   tip.textContent = el.dataset.tip.replace(/\.$/, "");
   tip.hidden = false;
@@ -7465,7 +7626,7 @@ const showTip = (el) => {
   tip.style.top = `${below ? r.bottom + 8 : r.top - h - 8}px`;
 };
 
-document.addEventListener("mouseover", (e) => {
+document.addEventListener("mouseover", e => {
   const el = e.target.closest?.("[data-tip]");
   if (!el || el === tipFor) return;
   hideTip();
@@ -7476,7 +7637,7 @@ document.addEventListener("mouseover", (e) => {
   }, 450);
 });
 
-document.addEventListener("mouseout", (e) => {
+document.addEventListener("mouseout", e => {
   if (tipFor && !tipFor.contains(e.relatedTarget)) hideTip();
 });
 
@@ -7485,7 +7646,7 @@ for (const type of ["mousedown", "keydown", "scroll", "blur"])
 
 for (const el of document.querySelectorAll("[title]")) adoptTitle(el);
 
-new MutationObserver((records) => {
+new MutationObserver(records => {
   for (const record of records) {
     const el = record.target;
     if (record.type === "attributes" && el.hasAttribute("title")) adoptTitle(el);
@@ -7502,11 +7663,11 @@ new MutationObserver((records) => {
 });
 
 const THUMB_BOX = ".seg";
-const thumbSize = new ResizeObserver((entries) => {
+const thumbSize = new ResizeObserver(entries => {
   for (const entry of entries) syncThumb(entry.target);
 });
 
-const syncThumb = (box) => {
+const syncThumb = box => {
   const on = box.querySelector(':scope > button[aria-pressed="true"]');
   let thumb = box.querySelector(":scope > .seg-thumb");
   if (!thumb) {
@@ -7546,7 +7707,7 @@ const GLIDE_ROW = ".menu-option";
 let glideHost = null;
 let glideOff = 0;
 
-const glideTo = (row) => {
+const glideTo = row => {
   const host = row && row.closest(".menu");
   if (host !== glideHost && glideHost) glideHide(glideHost, true);
   if (!host) return;
@@ -7587,10 +7748,10 @@ const glideHide = (host, now) => {
   else glideOff = setTimeout(hide, 120);
 };
 
-document.addEventListener("pointerover", (e) =>
+document.addEventListener("pointerover", e =>
   glideTo(e.target.closest?.(GLIDE_ROW))
 );
-document.addEventListener("pointerout", (e) => {
+document.addEventListener("pointerout", e => {
   if (glideHost && !glideHost.contains(e.relatedTarget)) glideHide(glideHost);
 });
 for (const menu of document.querySelectorAll(".menu"))
@@ -7617,4 +7778,5 @@ window.addEventListener("resize", () => {
 });
 document.fonts?.ready.then(renderActiveView);
 
+window.addEventListener("hashchange", openLink);
 loadDefaultData();
