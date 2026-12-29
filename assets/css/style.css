@@ -38,11 +38,16 @@ html {
 }
 
 ::selection {
-  background: var(--line)
+  background: color-mix(in srgb, var(--fg) 14%, transparent)
 }
 
 :focus, :focus-visible {
   outline: none
+}
+
+:is(a, button):focus-visible {
+  outline: 1px solid var(--fg);
+  outline-offset: 2px
 }
 
 ::-webkit-scrollbar {
@@ -117,9 +122,12 @@ html {
   --control-sm: 25px;
   --control-xs: calc(var(--control-h) - 5px);
   --hair: 2px;
+  --mark: 8px;
+  --nudge: 0.5px;
+  --edge: calc(var(--gutter) - 1px);
   --header-h: calc(var(--control-h) + 2 * var(--gutter) + 1px);
-  --overview-h: calc(var(--space-5) + var(--space-6));
-  --axis-h: calc(var(--space-6) + var(--space-4));
+  --overview-h: 56px;
+  --axis-h: 43px;
   --picker-w: 306px;
   --search-w: 209px;
 
@@ -330,8 +338,8 @@ a[href^="http"], a[href^="http"] *, a[target="_blank"], a[target="_blank"] * {
 .square {
   display: inline-block;
   flex: none;
-  width: var(--space-2);
-  height: var(--space-2);
+  width: var(--mark);
+  height: var(--mark);
   background: var(--amber);
   vertical-align: middle
 }
@@ -369,7 +377,7 @@ a[href^="http"], a[href^="http"] *, a[target="_blank"], a[target="_blank"] * {
   box-sizing: border-box;
   min-width: 0;
   height: var(--control-h);
-  padding: 1px var(--control-pad) 0;
+  padding: 0 var(--control-pad);
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--fg);
@@ -384,11 +392,6 @@ a[href^="http"], a[href^="http"] *, a[target="_blank"], a[target="_blank"] * {
 .btn:hover:not(:disabled) {
   border-color: var(--fg-muted);
   background: var(--bg-raised)
-}
-
-.btn.small {
-  height: var(--control-sm);
-  padding: 1px var(--space-3) 0
 }
 
 .btn:disabled {
@@ -434,11 +437,11 @@ a[href^="http"], a[href^="http"] *, a[target="_blank"], a[target="_blank"] * {
 }
 
 .icon-action:disabled {
-  opacity: 0.35;
+  opacity: 0.4;
   cursor: not-allowed !important
 }
 
-.icon-action svg {
+.icon-action svg, .viewer__navigation svg {
   width: 14px;
   height: 14px
 }
@@ -468,8 +471,8 @@ button:disabled {
   flex: 1;
   justify-content: center;
   align-items: center;
-  height: calc(var(--control-sm) - 2px);
-  padding: 1px var(--space-3) 0;
+  height: calc(var(--control-h) - 2px);
+  padding: 0 var(--space-3);
   border: 0;
   background: 0 0;
   color: var(--fg-muted);
@@ -591,7 +594,7 @@ input[type="checkbox"], input[type="radio"] {
   align-items: center;
   gap: var(--space-2);
   min-height: var(--control-h);
-  padding: var(--space-2) var(--row-pad);
+  padding: calc(var(--space-2) + var(--nudge)) var(--row-pad) calc(var(--space-2) - var(--nudge));
   border-radius: var(--radius);
   color: var(--fg-muted);
   font-size: var(--size-body);
@@ -659,25 +662,18 @@ input[type="checkbox"], input[type="radio"] {
 .menu-label:has(small) {
   display: flex;
   flex-direction: column;
-  gap: 0
-}
-
-.menu-option:has(small) {
-  padding-top: calc(var(--space-1) + var(--hair));
-  padding-bottom: calc(var(--space-1) + var(--hair))
+  gap: 1px
 }
 
 .menu-label:has(small) > span:first-child {
   overflow: hidden;
   color: var(--fg);
-  font: var(--type-strong);
   text-overflow: ellipsis
 }
 
 .menu-label small {
   overflow: hidden;
   color: var(--fg-muted);
-  font: var(--type-body);
   font-size: var(--size-small);
   text-overflow: ellipsis
 }
@@ -686,8 +682,9 @@ input[type="checkbox"], input[type="radio"] {
   color: var(--fg-muted)
 }
 
-.hub-row {
+.menu-option.hub-row {
   min-height: 43px;
+  padding: var(--row-inset) var(--row-inset) var(--row-inset) var(--row-pad);
   color: var(--fg);
   text-decoration: none
 }
@@ -710,11 +707,13 @@ input[type="checkbox"], input[type="radio"] {
 }
 
 .hub-text {
+  padding-top: 2px;
   display: flex;
   flex: 1;
   min-width: 0;
   flex-direction: column;
-  align-items: flex-start
+  align-items: flex-start;
+  gap: var(--hair)
 }
 
 .hub-text small {
@@ -848,11 +847,6 @@ input[type="checkbox"], input[type="radio"] {
   transform: rotate(-90deg)
 }
 
-.btn > svg, .icon-action > svg {
-  width: 14px;
-  height: 14px
-}
-
 .icon-action {
   text-decoration: none
 }
@@ -888,10 +882,10 @@ input[type="checkbox"], input[type="radio"] {
 .search-icon {
   position: absolute;
   top: 50%;
-  right: calc((var(--control-h) - 14px) / 2 - 1px);
+  right: calc((var(--control-h) - 16px) / 2);
   translate: 0 -50%;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   color: var(--fg-muted);
   pointer-events: none
 }
@@ -1307,6 +1301,7 @@ body.loading .loading-cover .text-btn {
 }
 
 .nav__value {
+  padding-top: 2px;
   min-width: 29px;
   color: var(--fg);
   font-variant-numeric: tabular-nums;
@@ -1327,18 +1322,8 @@ body.loading .loading-cover .text-btn {
 }
 
 .popover__section {
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  padding: var(--space-3) var(--edge);
   border-top: 1px solid var(--line)
-}
-
-.popover__section:has(.popover__open) {
-  padding-block: var(--space-2)
-}
-
-.popover__card.morph .popover__heat::before, .popover__card.morph .popover__heat::after, .popover__card.morph .popover__section h4 {
-  margin: 0 0 var(--space-3);
-  color: var(--fg-muted);
-  font: var(--type-small)
 }
 
 .popover__heat {
@@ -1399,8 +1384,12 @@ body.loading .loading-cover .text-btn {
 }
 
 .popover__card.settled .popover__more > :not(:empty) {
-  padding-block: var(--space-3) var(--space-4);
+  padding-block: calc(var(--space-3) + 1px) calc(var(--space-3) - 1px);
   border-top-width: 1px
+}
+
+.popover__card.settled .popover__more > :has(.popover__open) {
+  padding-block: calc(var(--row-inset) - 1px)
 }
 
 .popover__label {
@@ -1414,7 +1403,12 @@ body.loading .loading-cover .text-btn {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--hair) 0
+  padding: var(--hair) 0;
+  line-height: var(--leading-tight)
+}
+
+.popover__archive:last-child:not(.popover__open) {
+  padding-bottom: 0
 }
 
 .popover__archive span {
@@ -1468,7 +1462,7 @@ body.loading .loading-cover .text-btn {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: calc(var(--space-3) + var(--nudge)) var(--edge) calc(var(--space-3) - var(--nudge));
   border-bottom: 1px solid var(--line)
 }
 
@@ -1501,7 +1495,7 @@ body.loading .loading-cover .text-btn {
 
 .popover__stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
   margin: 0;
   border-top: 1px solid var(--line)
 }
@@ -1520,7 +1514,7 @@ body.loading .loading-cover .text-btn {
 
 .popover__stats > div {
   min-width: 0;
-  padding: var(--space-3);
+  padding: calc(var(--space-3) + var(--nudge)) var(--space-3) calc(var(--space-3) - var(--nudge));
   border-left: 1px solid var(--line)
 }
 
@@ -1537,16 +1531,16 @@ body.loading .loading-cover .text-btn {
 }
 
 .popover__stats > :nth-child(3n+1) {
-  padding-left: var(--space-4)
+  padding-left: var(--edge)
 }
 
 .popover__stats > :nth-child(3n) {
-  padding-right: var(--space-4)
+  padding-right: var(--edge)
 }
 
 .popover__stats.c1 > div {
   border-left: 0;
-  padding-inline: var(--space-4)
+  padding-inline: var(--edge)
 }
 
 .popover__stats:not(.c1):not(.c2):not(.list) > :nth-child(n+4), .popover__stats.c2 > :nth-child(n+3) {
@@ -1562,7 +1556,7 @@ body.loading .loading-cover .text-btn {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: var(--space-1) var(--space-4);
+  padding: var(--space-1) var(--edge);
   border: 0;
   gap: var(--space-4)
 }
@@ -1597,7 +1591,7 @@ body.loading .loading-cover .text-btn {
   position: fixed;
   z-index: 1000;
   max-width: 234px;
-  padding: var(--space-2) var(--space-3);
+  padding: calc(var(--space-2) + var(--nudge)) var(--space-3) calc(var(--space-2) - var(--nudge));
   border: 1px solid var(--line);
   margin: 0;
   background: var(--bg-raised);
@@ -1769,11 +1763,17 @@ body.loading .loading-cover .text-btn {
 }
 
 .viewer .dialog__tools {
-  justify-self: end
+  justify-self: end;
+  gap: var(--hair);
+  padding: var(--hair);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg)
 }
 
 #viewer-host {
   min-width: 0;
+  margin-bottom: 1px;
   transform: translateX(var(--centre, 0px));
   overflow: visible;
   font: var(--type-strong);
@@ -1812,20 +1812,19 @@ body.loading .loading-cover .text-btn {
   min-width: 0;
   height: var(--control-h);
   overflow: hidden;
-  padding: 1px var(--space-4) 0;
+  padding: 1px var(--control-pad) 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: transparent
 }
 
 .viewer .dialog__tools .icon-action {
-  width: var(--control-h);
-  height: var(--control-h);
-  border: 1px solid var(--line);
-  background: var(--bg)
+  width: var(--control-xs);
+  height: var(--control-xs)
 }
 
 .viewer__meta {
+  padding-top: 1px;
   overflow: hidden;
   color: var(--fg-muted);
   font: var(--type-body);
@@ -1915,6 +1914,19 @@ body.loading .loading-cover .text-btn {
   background: var(--bg);
   box-shadow: var(--shadow);
   transform: translateX(-50%)
+}
+
+.notice .item-title {
+  padding-top: 2px;
+  overflow: hidden;
+  min-width: 0;
+  font: var(--type-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.notice .btn {
+  flex: none
 }
 
 /* ------------------- Drop ------------------- */
@@ -2034,7 +2046,8 @@ body.loading .loading-cover .text-btn {
 
 .mini-cursor span {
   position: absolute;
-  top: var(--space-1);
+  top: 9.5px;
+  text-box: trim-both cap alphabetic;
   left: 0;
   color: var(--fg);
   font: var(--type-small);
@@ -2044,10 +2057,17 @@ body.loading .loading-cover .text-btn {
 }
 
 .popover__open {
-  margin: 0 calc(-1 * var(--space-2));
-  padding: var(--space-1) var(--space-2);
+  margin: 0 calc(-1 * var(--row-pad));
+  padding: calc(var(--space-2) + var(--nudge)) var(--row-pad) calc(var(--space-2) - var(--nudge));
   border-radius: var(--radius);
-  color: var(--fg-muted)
+  color: var(--fg-muted);
+  line-height: var(--leading-tight)
+}
+
+.popover__open ~ .popover__sources {
+  margin: 0;
+  padding: var(--space-2) 0;
+  line-height: var(--leading-tight)
 }
 
 .popover__open.on {
