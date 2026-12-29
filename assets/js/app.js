@@ -24,8 +24,12 @@ const SPACE = [0, 4, 8, 12, 16, 24, 32];
 const LINE = 1;
 const CHAPTER_H = SPACE[5];
 const OVERVIEW_H = CHAPTER_H + SPACE[6];
-const AXIS_H = SPACE[6] + SPACE[4];
-const AXIS_TEXT_Y = AXIS_H / 2 + 5;
+const AXIS_H = 43;
+const CAP_H = 8.5;
+const centreText = height => Math.round((height + CAP_H) / 2);
+const AXIS_TEXT_Y = centreText(AXIS_H - LINE);
+document.documentElement.style.setProperty("--overview-h", `${OVERVIEW_H}px`);
+document.documentElement.style.setProperty("--axis-h", `${AXIS_H}px`);
 const MINI_BOTTOM = OVERVIEW_H - LINE;
 const MINI_HEIGHT = MINI_BOTTOM - CHAPTER_H - SPACE[2];
 const CHROME_H = AXIS_H + OVERVIEW_H;
@@ -411,9 +415,9 @@ const ICON_PATHS = {
   archive: '<path d="M2.5 4.5h11M3.5 4.5v7.5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V4.5M5 2.5h6M6.75 7.5h2.5"/>',
   scale: '<path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/>',
   fit: '<path d="M2.5 6V2.5H6m4 0h3.5V6m0 4v3.5H10m-4 0H2.5V10"/>',
-  folder: '<path d="M2.5 12.5v-8a1 1 0 0 1 1-1h2.9l1.4 1.5h4.7a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1"/>',
+  folder: '<path d="M2.5 4.5a1 1 0 0 1 1-1h3l1.5 1.5h4.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z"/>',
   file: '<path d="M4 2.5h5l3 3v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1M9 2.5v3h3"/>',
-  link: '<path d="M6.9 9.1a2.5 2.5 0 0 0 3.5 0l2-2a2.5 2.5 0 0 0-3.5-3.5l-.7.7M9.1 6.9a2.5 2.5 0 0 0-3.5 0l-2 2a2.5 2.5 0 0 0 3.5 3.5l.7-.7"/>',
+  link: '<path d="M9 7a2.5 2.5 0 0 0-3.54 0l-2 2A2.5 2.5 0 0 0 7 12.54l.5-.5M7 9a2.5 2.5 0 0 0 3.54 0l2-2A2.5 2.5 0 0 0 9 3.46l-.5.5"/>',
   view: '<path d="M3.5 13.5V8m4.5 5.5v-11m4.5 11V5.5"/>',
   upload: '<path d="M3 9.5V12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9.5m-8-4 3-3 3 3M8 10V2.5"/>',
 };
@@ -3162,7 +3166,7 @@ const ticksInView = (scrollLeft, viewW) => {
 
 const sizeCanvases = () => {
   const [viewW, viewH] = viewSize();
-  sizeCanvas(axisCanvas, viewW, AXIS_H);
+  sizeCanvas(axisCanvas, viewW, AXIS_H - LINE);
   sizeCanvas(overviewCanvas, viewW, OVERVIEW_H);
   sizeCanvas(plotCanvas, viewW, viewH);
 };
@@ -3218,8 +3222,8 @@ const drawAxis = (ticks, viewW, scrollLeft, width) => {
   axisCtx.strokeStyle = ink(INK_LINE);
   axisCtx.beginPath();
   for (const { x } of ticks) {
-    axisCtx.moveTo(x + .5, SPACE[3]);
-    axisCtx.lineTo(x + .5, 1);
+    axisCtx.moveTo(x + .5, SPACE[2]);
+    axisCtx.lineTo(x + .5, 0);
   }
   axisCtx.stroke();
   const reading = axisMs === null ? null : chipLabel(axisMs);
@@ -3336,14 +3340,14 @@ const drawOverview = viewW => {
   for (const bx of [x0, Math.max(x0 + LINE, x1 - LINE)]) {
     const hit = labelBoxes.some(([l, r]) => bx + LINE > l && bx < r);
     if (hit) {
-      overviewCtx.fillRect(bx, 0, LINE, LABEL_Y - 11);
+      overviewCtx.fillRect(bx, 0, LINE, LABEL_Y - CAP_H - 5);
       overviewCtx.fillRect(bx, LABEL_Y + 5, LINE, OVERVIEW_H - LINE - LABEL_Y - 5);
     } else overviewCtx.fillRect(bx, 0, LINE, OVERVIEW_H - LINE);
   }
 };
 
-const LABEL_Y = SPACE[4];
 const RAIL_Y = Math.round(OVERVIEW_H / 2);
+const LABEL_Y = centreText(RAIL_Y - LINE / 2);
 
 const labelBoxes = [];
 const nameBoxes = [];
@@ -4470,7 +4474,7 @@ const moveGuide = clientX => {
   timeGuide.style.left = `${whole ? miniX : Math.round(clientX)}px`;
   const guideTop = whole ? SPACE[5] : 0;
   timeGuide.style.top = `${rect.top + guideTop}px`;
-  timeGuide.style.height = `${rect.height - AXIS_H + SPACE[3] - guideTop}px`;
+  timeGuide.style.height = `${rect.height - AXIS_H + LINE + SPACE[2] - guideTop}px`;
   setAxisCursor(ms);
 };
 
@@ -5492,7 +5496,7 @@ const prepareChart = (canvas, pad = {}) => {
     ...(band ? null : { top: SPACE[5] }),
     ...custom,
   };
-  const plot = { left, top, right: w - right, bottom: h - bottom, axisY: h - AXIS_H + AXIS_TEXT_Y };
+  const plot = { left, top, right: w - right, bottom: h - bottom, axisY: h - AXIS_H + LINE + AXIS_TEXT_Y };
   ctx.strokeStyle = ink(INK_LINE);
   ctx.lineWidth = 1;
   ctx.beginPath();
